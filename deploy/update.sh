@@ -5,11 +5,15 @@ base=/opt/xiyou-workbench
 checkout="$base/app"
 service=xiyou-workbench.service
 
-if [[ $# != 1 || ! $1 =~ ^[0-9a-f]{40}$ ]]; then
-    printf 'Usage: bash deploy/update.sh <full GitHub main commit SHA>\n' >&2
+if [[ $# -lt 1 || $# -gt 2 || ! $1 =~ ^[0-9a-f]{40}$ ]]; then
+    printf 'Usage: bash deploy/update.sh <full GitHub main commit SHA> [release.bundle]\n' >&2
     exit 2
 fi
 expected=$1
+bundle=
+if [[ $# == 2 ]]; then
+    bundle=$(realpath -e "$2")
+fi
 
 exec 9>"$base/.deployment.lock"
 if ! flock -n 9; then
@@ -23,7 +27,18 @@ if [[ $(git symbolic-ref --quiet --short HEAD) != main || -n $(git status --porc
     exit 1
 fi
 
-git fetch origin refs/heads/main:refs/remotes/origin/main
+remote_head=$(timeout 25 git ls-remote --exit-code origin refs/heads/main)
+read -r published ref <<< "$remote_head"
+if [[ $published != "$expected" || $ref != refs/heads/main ]]; then
+    printf 'GitHub main is %s; expected %s.\n' "$published" "$expected" >&2
+    exit 1
+fi
+if [[ -n $bundle ]]; then
+    git bundle verify "$bundle"
+    git fetch "$bundle" refs/heads/main:refs/remotes/origin/main
+else
+    timeout 90 git -c http.version=HTTP/1.1 fetch origin refs/heads/main:refs/remotes/origin/main
+fi
 target=$(git rev-parse refs/remotes/origin/main)
 current=$(git rev-parse HEAD)
 if [[ $target != "$expected" ]] || ! git merge-base --is-ancestor "$current" "$target"; then

@@ -73,7 +73,7 @@ location / {
 
 当前是公开仓库，服务器可直接通过 HTTPS 拉取。本机的 Git Credential Manager 继续用于开发和推送。若仓库以后改为私有，在服务器生成仓库级 SSH Deploy key，只将公钥加到仓库的 Settings → Deploy keys，并保留默认只读权限。首次连接前用 GitHub 公布的主机指纹校验 `github.com`。[Deploy keys](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) · [GitHub SSH 主机指纹](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints)
 
-如果服务器临时无法连接 GitHub，可在本机从已经推送并确认的 `main` 生成 `git bundle create xiyou-workbench.bundle main`，用 `git bundle verify xiyou-workbench.bundle` 校验后通过管理连接传到服务器。服务器可用 `git clone --branch main <bundle 文件> /opt/xiyou-workbench/app` 启动。服务器恢复 GitHub 连接后，将 `origin` 设置为该 GitHub 仓库地址。[Git bundle 文档](https://git-scm.com/docs/git-bundle)
+如果服务器可以读取 GitHub 提交号，但拉取 Git 对象失败，可在本机从已推送并确认的 `main` 执行 `git bundle create xiyou-workbench.bundle main` 并把文件传给服务器。初次部署可从 bundle 克隆，再把 `origin` 设为 GitHub 仓库。常规更新可用 `bash deploy/update.sh <GitHub 提交号> <bundle 文件>`，脚本会先核对线上提交。[Git bundle 文档](https://git-scm.com/docs/git-bundle)
 
 ## 常规更新
 
@@ -83,14 +83,13 @@ location / {
 cd /opt/xiyou-workbench/app
 git status --short
 git rev-parse HEAD
-git fetch origin
-git log --oneline HEAD..origin/main
+git ls-remote origin refs/heads/main
 ```
 
 把已确认的 GitHub `main` 完整提交号交给 `deploy/update.sh`。脚本核对服务器工作树干净、分支可快进、远端提交符合预期，在安装该版本依赖后更新代码并重启工作台服务。使用有权写入部署目录并重启该服务的账号运行。[Git merge 文档](https://git-scm.com/docs/git-merge)
 
 ```bash
-release_sha=$(git rev-parse refs/remotes/origin/main)
+release_sha=$(git ls-remote origin refs/heads/main | cut -f1)
 bash deploy/update.sh "$release_sha"
 ```
 
