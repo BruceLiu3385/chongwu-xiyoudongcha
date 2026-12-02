@@ -8,6 +8,7 @@
   const authScreen = byId("auth-screen");
   let user = null;
   let setupRequired = false;
+  let setupCodeRequired = false;
   let onReady = () => {};
   let announce = () => {};
   let quotaTimer = null;
@@ -72,6 +73,7 @@
   function displaySession(session) {
     user = session.user || null;
     setupRequired = session.setupRequired === true;
+    setupCodeRequired = setupRequired && session.setupCodeRequired === true;
     authScreen.hidden = Boolean(user);
     byId("workbench-shell").hidden = !user;
     byId("sidebar").hidden = !user;
@@ -86,9 +88,14 @@
       return;
     }
     label("auth-title", setupRequired ? "创建首位管理员" : "登录工作台");
-    label("auth-description", setupRequired ? "创建管理员账号后，可在人员管理中添加选品员。" : "使用工作台账号登录。");
+    label("auth-description", setupCodeRequired ? "请输入部署人员提供的首次设置码。" :
+      setupRequired ? "创建管理员账号后，可在人员管理中添加选品员。" : "使用工作台账号登录。");
     label("auth-submit", setupRequired ? "创建管理员" : "登录");
     byId("auth-display-field").hidden = !setupRequired;
+    byId("auth-setup-field").hidden = !setupCodeRequired;
+    const setupCode = byId("auth-setup-code");
+    setupCode.disabled = !setupCodeRequired;
+    setupCode.required = setupCodeRequired;
     const password = byId("auth-password");
     password.autocomplete = setupRequired ? "new-password" : "current-password";
     if (setupRequired) password.minLength = 8;
@@ -119,6 +126,7 @@
     const data = new FormData(credentials);
     const body = { username: String(data.get("username")).trim(), password: data.get("password") };
     if (setupRequired) body.displayName = String(data.get("displayName")).trim();
+    if (setupCodeRequired) body.setupCode = data.get("setupCode");
     submit.disabled = true;
     notice("auth-error", "");
     try {
@@ -126,9 +134,14 @@
       credentials.reset();
       displaySession(session);
     } catch (error) {
-      byId("auth-password").value = "";
       notice("auth-error", error.message);
-      byId("auth-password").focus();
+      if (setupCodeRequired && error.status === 403) {
+        byId("auth-setup-code").value = "";
+        byId("auth-setup-code").focus();
+      } else {
+        byId("auth-password").value = "";
+        byId("auth-password").focus();
+      }
     } finally {
       submit.disabled = false;
     }

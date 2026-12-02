@@ -11,6 +11,7 @@ from flask import Blueprint, g, jsonify, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .batches import as_iso, transaction
+from .deployment import request_client_address
 
 
 SESSION_COOKIE = "xiyou_workbench_session"
@@ -177,8 +178,10 @@ def _verify_admin_session(cursor, actor_id, account):
 
 
 class Auth:
-    def __init__(self, database):
+    def __init__(self, database, *, setup_code_required=False, setup_code=""):
         self.database = database
+        self.setup_code_required = setup_code_required
+        self.setup_code = setup_code.encode("utf-8")
         self.throttle = LoginThrottle()
         self.dummy_hash = generate_password_hash(secrets.token_hex(16))
 
@@ -207,7 +210,14 @@ class Auth:
     def setup(self, payload):
         if not self.setup_required():
             raise AuthError("工作台已完成首次管理员设置。", 409)
-        self.throttle.reserve("<setup>", request.remote_addr or "unknown")
+        if self.setup_code_required:
+            if not self.setup_code:
+                raise AuthError("请联系部署人员配置首次设置码。", 503)
+            provided = payload.get("setupCode")
+            if (not isinstance(provided, str) or not 32 <= len(provided) <= 256
+                    or not secrets.compare_digest(self.setup_code, provided.encode("utf-8", errors="replace"))):
+                raise AuthError("首次设置码无效，请向部署人员确认。", 403)
+        self.throttle.reserve("<setup>", request_client_address())
         username = _username(payload.get("username"))
         display_name = _display_name(payload.get("displayName"), username)
         password_hash = generate_password_hash(_password(payload.get("password")))
@@ -229,7 +239,7 @@ class Auth:
         password = payload.get("password")
         if not isinstance(password, str) or not 1 <= len(password) <= 128:
             raise AuthError("用户名或密码不正确。", 401)
-        self.throttle.reserve(username, request.remote_addr or "unknown")
+        self.throttle.reserve(username, request_client_address())
         with self.database.session() as cursor:
             cursor.execute("SELECT id, active, password_hash FROM workbench_auth_users WHERE username = %s", (username,))
             user = cursor.fetchone()
@@ -330,8 +340,8 @@ class Auth:
             return _read_user(cursor, user_id), token
 
 
-def register_auth(app, database):
-    auth = Auth(database)
+def register_auth(app, database, *, setup_code_required=False, setup_code=""):
+    auth = Auth(database, setup_code_required=setup_code_required, setup_code=setup_code)
     routes = Blueprint("workbench_auth", __name__, url_prefix="/api/auth")
 
     @routes.errorhandler(AuthError)
@@ -349,7 +359,11 @@ def register_auth(app, database):
     @routes.get("/session")
     def session():
         user = auth.current_user()
-        return jsonify(user=user, setupRequired=user is None and auth.setup_required())
+        setup_required = user is None and auth.setup_required()
+        response = {"user": user, "setupRequired": setup_required}
+        if setup_required and auth.setup_code_required:
+            response["setupCodeRequired"] = True
+        return jsonify(response)
 
     @routes.post("/setup")
     def setup():

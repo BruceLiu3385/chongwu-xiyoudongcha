@@ -1,8 +1,10 @@
 # 西柚选品工作台
 
-在本机运行的 Web 应用。通过西柚洞察 OpenAPI 查询商品、关键词、流量与排名数据，通过本地 MySQL 保存选品结果和 API 运行记录。工作台采用 Python、Flask、PyMySQL 和原生网页前端。
+通过西柚洞察 OpenAPI 查询商品、关键词、流量与排名数据，通过 MySQL 保存选品结果和 API 运行记录。工作台采用 Python、Flask、PyMySQL 和原生网页前端，支持本地运行和服务器部署。
 
 ## 启动和连接
+
+在服务器运行或从 GitHub 更新时，参看《[服务器部署和 GitHub 更新](deploy/README.md)》。
 
 在项目目录打开 PowerShell，安装依赖并启动服务。
 

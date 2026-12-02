@@ -1,0 +1,26 @@
+[Unit]
+Description=Xiyou Selection Workbench
+Wants=network-online.target
+After=network-online.target xiyou-mysql.service
+Requires=xiyou-mysql.service
+
+[Service]
+Type=simple
+User=xiyou-workbench
+Group=xiyou-workbench
+WorkingDirectory=/opt/xiyou-workbench/app
+EnvironmentFile=/etc/xiyou-workbench/workbench.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/xiyou-workbench/venv/bin/gunicorn --bind 127.0.0.1:8765 --workers 1 --worker-class gthread --threads 8 --timeout 120 --graceful-timeout 40 --forwarded-allow-ips= deploy.wsgi:application
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=50
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/xiyou-workbench
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,7 @@
+[Unit]
+Description=Renew the workbench HTTPS certificate
+ConditionPathExists=/etc/xiyou-workbench/certbot/renewal/ziyanghao.wszzl.cn.conf
+
+[Service]
+Type=oneshot
+ExecStart=/opt/xiyou-workbench/certbot-venv/bin/certbot renew --quiet --config-dir /etc/xiyou-workbench/certbot --work-dir /var/lib/xiyou-certbot --logs-dir /var/log/xiyou-certbot --deploy-hook "/usr/bin/systemctl reload nginx.service"

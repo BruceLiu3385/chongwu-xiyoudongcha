@@ -1,0 +1,10 @@
+[Unit]
+Description=Check the workbench HTTPS certificate daily
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=45m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

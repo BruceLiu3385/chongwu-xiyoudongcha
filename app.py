@@ -6,7 +6,6 @@ from contextlib import closing, nullcontext
 from datetime import datetime, timezone
 from itertools import count
 from time import sleep
-from urllib.parse import urlsplit
 
 import pymysql
 from flask import Flask, abort, g, jsonify, request, send_file, send_from_directory
@@ -16,8 +15,9 @@ from backend.auth import register_auth
 from backend.batches import BatchStore, ScreenResumeConflict
 from backend.category_filters import DEFAULT_CANDIDATE_LIMIT, DISCOVERY_LIMITS
 from backend.category_enrichment import CategoryEnrichment
-from backend.config import ROOT, local_values, mysql_config
+from backend.config import ROOT, local_values, mysql_config, workbench_state_dir
 from backend.credits import CreditStatus
+from backend.deployment import configure_ingress
 from backend.discovery import DiscoveryError, XiyouDiscovery
 from backend.enrichment import EnrichmentConflict, EnrichmentStore, EnrichmentUnavailable
 from backend.enrichment_outcomes import FIELDS, OUTCOMES, field_details, field_summary
@@ -29,7 +29,6 @@ from backend.storage import Database, describe_error
 from backend.xiyou import EnrichmentCancelled, XiyouClient, check_enrichment_cancelled, rest_rate_limit_delay
 
 
-LOOPBACK = {"localhost", "127.0.0.1", "::1"}
 MAX_WAITING_JOBS = 5
 REST_MAX_BACKOFF = 60
 PUBLIC_AUTH_PATHS = frozenset({"/api/auth/session", "/api/auth/setup", "/api/auth/login", "/api/auth/logout"})
@@ -56,12 +55,13 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
     category_enrichment = CategoryEnrichment(database, enrichment)
     client = client if client is not None else XiyouClient(config.get("XYDC_API_KEY", ""), endpoints)
     mcp = discovery if discovery is not None else XiyouDiscovery(config.get("XYDC_MCP_TOKEN", ""))
-    amazon = taxonomy if taxonomy is not None else AmazonTaxonomy()
+    amazon = taxonomy if taxonomy is not None else AmazonTaxonomy(cache_dir=workbench_state_dir(config) / "amazon-taxonomy")
     app = Flask(__name__, static_folder=str(ROOT / "public"), static_url_path="/static")
     app.config["MAX_CONTENT_LENGTH"] = MAX_XML_BYTES + 1024 * 1024
     app.json.ensure_ascii = False
     app.extensions["workbench_db"] = database
-    auth = register_auth(app, database)
+    setup_code_required, setup_code = configure_ingress(app, config)
+    auth = register_auth(app, database, setup_code_required=setup_code_required, setup_code=setup_code)
     credit_status = credits if credits is not None else CreditStatus(mcp)
     executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="screening")
     job_lock = threading.Lock()
@@ -149,16 +149,7 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
         return lambda country, asin: lookup(country, asin)["ids"]
 
     @app.before_request
-    def require_local_origin():
-        try:
-            host = urlsplit(f"http://{request.host}").hostname
-        except ValueError:
-            abort(400)
-        if host not in LOOPBACK:
-            abort(403)
-        origin = request.headers.get("Origin")
-        if request.method not in {"GET", "HEAD", "OPTIONS"} and origin not in (None, f"http://{request.host}"):
-            abort(403)
+    def check_request_size():
         if request.path != "/api/amazon/taxonomy/import" and (request.content_length or 0) > 2 * 1024 * 1024:
             abort(413)
 
@@ -218,7 +209,7 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
 
     @app.errorhandler(403)
     def forbidden_request(unused):
-        return jsonify(error="请从本机应用页面访问。"), 403
+        return jsonify(error="请通过工作台的访问地址打开页面。"), 403
 
     @app.errorhandler(413)
     def large_request(unused):
@@ -1101,11 +1092,7 @@ def limit_text(value, max_length):
     return str(value)[:max_length] if value is not None else None
 
 
-if __name__ == "__main__":
-    from werkzeug.serving import make_server
-
-    application = create_app()
-    server = make_server("127.0.0.1", 8765, application, threaded=True)
+def recover_on_start(application):
     recover = application.extensions["recover_enrichment"]
     try:
         recover()
@@ -1120,5 +1107,14 @@ if __name__ == "__main__":
                     continue
 
         threading.Thread(target=wait_for_database, name="enrichment-recovery", daemon=True).start()
-    print("Xiyou Workbench: http://127.0.0.1:8765", flush=True)
+
+
+if __name__ == "__main__":
+    from werkzeug.serving import make_server
+
+    application = create_app()
+    port = application.config["WORKBENCH_PORT"]
+    server = make_server("127.0.0.1", port, application, threaded=True)
+    recover_on_start(application)
+    print(f"Xiyou Workbench: http://127.0.0.1:{port}", flush=True)
     server.serve_forever()
