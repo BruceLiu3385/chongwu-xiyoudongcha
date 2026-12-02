@@ -27,7 +27,8 @@ if [[ $(git symbolic-ref --quiet --short HEAD) != main || -n $(git status --porc
     exit 1
 fi
 
-remote_head=$(timeout 25 git ls-remote --exit-code origin refs/heads/main)
+git_http=(git -c protocol.version=0 -c http.version=HTTP/1.1)
+remote_head=$(timeout 25 "${git_http[@]}" ls-remote --exit-code origin refs/heads/main)
 read -r published ref <<< "$remote_head"
 if [[ $published != "$expected" || $ref != refs/heads/main ]]; then
     printf 'GitHub main is %s; expected %s.\n' "$published" "$expected" >&2
@@ -37,7 +38,7 @@ if [[ -n $bundle ]]; then
     git bundle verify "$bundle"
     git fetch "$bundle" refs/heads/main:refs/remotes/origin/main
 else
-    timeout 90 git -c http.version=HTTP/1.1 fetch origin refs/heads/main:refs/remotes/origin/main
+    timeout 90 "${git_http[@]}" fetch origin refs/heads/main:refs/remotes/origin/main
 fi
 target=$(git rev-parse refs/remotes/origin/main)
 current=$(git rev-parse HEAD)
