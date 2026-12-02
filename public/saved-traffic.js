@@ -1,0 +1,355 @@
+(() => {
+  "use strict";
+
+  const byId = id => document.getElementById(id);
+  const endpoint = "/api/selections/traffic-details";
+  const itemLimit = 100;
+  const numberFormat = new Intl.NumberFormat("zh-CN");
+  const dateTimeFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "short", timeStyle: "short" });
+  const positions = [
+    ["or", "自然搜索"], ["ac", "Amazon’s Choice"], ["sp", "商品推广"],
+    ["sb", "品牌推广"], ["sbv", "品牌视频广告"],
+  ];
+  const statusLabels = {
+    queued: "排队中", active: "查询中", running: "查询中", completed: "已完成", succeeded: "已完成",
+    partial: "部分完成", failed: "查询失败", cancelled: "已终止", interrupted: "已中断",
+  };
+  const detailLabels = { available: "已取得", noData: "无可用数据", failed: "查询失败", skipped: "已跳过",
+    unconfirmed: "待确认", pending: "待查询", partial: "部分取得" };
+  const selected = new Map();
+  let page = [];
+  let refreshRows = () => {};
+  let visible = false;
+  let job = null;
+  let submitting = false;
+  let stopping = null;
+  let stopTarget = null;
+  let polling = false;
+  let pollTimer = null;
+  let waitTimer = null;
+  let localError = "";
+  let detailTrigger = null;
+
+  function element(tag, className, label) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (label !== undefined) node.textContent = label;
+    return node;
+  }
+
+  function number(value) {
+    return typeof value === "number" && Number.isFinite(value) ? numberFormat.format(value) : "—";
+  }
+
+  function label(id, value) {
+    const node = byId(id);
+    if (node.textContent !== value) node.textContent = value;
+    return node;
+  }
+
+  function identity(row) {
+    const asin = String(row.asin || "").toUpperCase();
+    const country = String(row.country || "").toUpperCase();
+    return /^[A-Z0-9]{10}$/.test(asin) && /^[A-Z]{2}$/.test(country) ? { asin, country } : null;
+  }
+
+  const itemKey = ({ country, asin }) => `${country}/${asin}`;
+  const active = value => ["active", "queued", "running"].includes(value?.status);
+  const options = () => ({ scores: byId("saved-traffic-scores").checked, keywordCounts: byId("saved-traffic-keywords").checked });
+
+  async function request(path, body) {
+    const response = await fetch(path, { cache: "no-store", ...(body === undefined ? {} : {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    }) });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result) {
+      const message = typeof result?.error === "string" ? result.error : result?.error?.message;
+      throw new Error(message || `请求失败（HTTP ${response.status}）。`);
+    }
+    return result.job ?? result;
+  }
+
+  function resetWait() {
+    clearTimeout(waitTimer);
+    const wait = active(job) && !stopPending() ? (job.rateWait ?? job.rateLimit) : null;
+    const node = byId("saved-traffic-wait");
+    node.hidden = !wait;
+    if (!wait) return;
+    const until = Date.parse(wait.until);
+    const seconds = Number.isFinite(until) ? Math.max(0, Math.ceil((until - Date.now()) / 1000)) : null;
+    label("saved-traffic-wait", seconds === null ? "西柚限频，等待后自动重试。" : seconds === 0
+      ? "等待时间已到，正在恢复查询。" : `西柚限频，预计 ${number(seconds)} 秒后自动重试。`);
+    if (visible && seconds > 0) waitTimer = setTimeout(resetWait, 1000);
+  }
+
+  function stopPending() {
+    return active(job) && (stopping === job.id || job.cancelRequested || job.stopRequested);
+  }
+
+  function renderJob() {
+    byId("saved-traffic-job").hidden = !job;
+    const stop = byId("saved-traffic-stop");
+    stop.hidden = !active(job) || !job?.id;
+    stop.disabled = Boolean(stopPending());
+    stop.textContent = stop.disabled ? "正在终止…" : "终止补查";
+    if (job) {
+      const status = stopPending() ? "正在终止" : statusLabels[job.status] || job.status;
+      const credits = job.credits != null ? `实际消耗 ${number(job.credits)} Credits` : job.knownCredits != null
+        ? `已确认 ${number(job.knownCredits)} Credits，计费待核对` : "计费待核对";
+      const progress = job.cached ? "已复用此前补查结果" : `${status} · 已处理 ${number(job.processed ?? 0)} / ${number(job.total)}`;
+      label("saved-traffic-progress", `${progress} · ${credits}`);
+      const current = active(job) && job.current;
+      const field = { scores: "流量得分", keywordCounts: "关键词数" }[current?.field];
+      const currentText = current?.asin ? [current.country, current.asin, field, current.position?.toUpperCase()]
+        .filter(Boolean).join(" · ") : "";
+      label("saved-traffic-current", currentText ? `当前 ${currentText}` : "").hidden = !currentText;
+    }
+    const errorText = localError || (!active(job) && (job?.error?.message || job?.error)) || "";
+    label("saved-traffic-error", errorText).hidden = !errorText;
+    resetWait();
+  }
+
+  function renderControls() {
+    const { scores, keywordCounts } = options();
+    const busy = submitting || active(job);
+    const onPage = page.filter(item => selected.has(itemKey(item))).length;
+    const checkAll = byId("saved-traffic-select-page");
+    checkAll.checked = page.length > 0 && onPage === page.length;
+    checkAll.indeterminate = onPage > 0 && onPage < page.length;
+    checkAll.disabled = !page.length || busy;
+    for (const checkbox of byId("saved-result-rows").querySelectorAll("[data-traffic-key]")) {
+      checkbox.checked = selected.has(checkbox.dataset.trafficKey);
+      checkbox.disabled = busy;
+    }
+    const selection = selected.size ? `已勾选 ${number(selected.size)} 个商品${onPage < selected.size ? ` · 本页 ${number(onPage)} 个` : ""}` : "勾选要查询的入选商品。";
+    label("saved-traffic-selected", selection);
+    const estimate = selected.size * ((scores ? 2 : 0) + (keywordCounts ? 5 : 0));
+    const overLimit = selected.size > itemLimit;
+    const estimateText = overLimit ? `每次最多补查 ${itemLimit} 个商品，请减少勾选数量。`
+      : estimate ? `按当前勾选预计最多 ${number(estimate)} Credits。已取得的数据会复用。` : "";
+    label("saved-traffic-estimate", estimateText).hidden = !estimateText;
+    byId("saved-traffic-clear").disabled = !selected.size || busy;
+    byId("saved-traffic-scores").disabled = busy;
+    byId("saved-traffic-keywords").disabled = busy;
+    const start = label("saved-traffic-start", submitting ? "正在提交…" : "补查勾选商品");
+    start.disabled = busy || !selected.size || overLimit || (!scores && !keywordCounts);
+    renderJob();
+  }
+
+  function checkboxCell(row) {
+    const cell = element("td", "saved-traffic-check");
+    const item = identity(row);
+    if (!item) return cell;
+    const key = itemKey(item);
+    const checkbox = element("input");
+    checkbox.type = "checkbox";
+    checkbox.dataset.trafficKey = key;
+    checkbox.checked = selected.has(key);
+    checkbox.setAttribute("aria-label", `勾选 ${item.country} ${item.asin}`);
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) selected.set(key, item);
+      else selected.delete(key);
+      localError = "";
+      renderControls();
+    });
+    cell.append(checkbox);
+    return cell;
+  }
+
+  function dateWindow(data) {
+    if (!data?.startDate || !data?.endDate) return "";
+    return `${data.startDate} 至 ${data.endDate}`;
+  }
+
+  function queryTime(outcome) {
+    const time = Date.parse(outcome?.queriedAt);
+    return Number.isFinite(time) ? `查询于 ${dateTimeFormat.format(time)}` : "";
+  }
+
+  function openDetails(row, trigger) {
+    const item = identity(row);
+    const dialog = byId("saved-traffic-detail-dialog");
+    if (dialog.open) return;
+    detailTrigger = trigger;
+    const { scores, keywordCounts } = row.trafficDetails ?? {};
+    const keywordWindow = dateWindow(keywordCounts);
+    label("saved-traffic-detail-title", `分来源流量 · ${row.asin}`);
+    label("saved-traffic-detail-meta", [item?.country, row.title].filter(Boolean).join(" · "));
+    label("saved-traffic-recent-period", dateWindow(scores?.recent));
+    label("saved-traffic-previous-period", dateWindow(scores?.previous));
+    label("saved-traffic-keywords-period", keywordWindow);
+    byId("saved-traffic-detail-rows").replaceChildren(...positions.map(([key, name]) => {
+      const result = element("tr");
+      const title = element("th");
+      title.scope = "row";
+      title.append(element("span", "saved-traffic-position", key.toUpperCase()), name);
+      const outcome = keywordCounts?.outcomes?.[key];
+      const count = keywordCounts?.positions?.[key] ?? outcome?.count;
+      const keywordCell = element("td", "", count == null ? detailLabels[outcome?.status ?? outcome] || "—" : number(count));
+      const individualDates = dateWindow(outcome) || queryTime(outcome);
+      if (individualDates && (keywordCounts?.mixedPeriods || !keywordWindow)) {
+        keywordCell.append(element("span", "field-note saved-traffic-period", individualDates));
+      }
+      result.append(title, element("td", "", number(scores?.recent?.positions?.[key])),
+        element("td", "", number(scores?.previous?.positions?.[key])), keywordCell);
+      return result;
+    }));
+    const details = [`流量得分 ${detailLabels[scores?.status] || "未补查"} · 关键词数 ${detailLabels[keywordCounts?.status] || "未补查"}。`];
+    if (scores?.windowBasis === "fallback") details.push("得分查询使用查询日前最近两个完整 7 天的日期区间。");
+    if (keywordCounts?.mixedPeriods) details.push("各来源关键词数的统计区间可能不同，请按各行日期或查询时间查看。");
+    if (keywordCounts && !keywordWindow) details.push("未标出统计区间的关键词数采用该来源查询时的近 7 天口径。");
+    details.push("— 表示暂无数据。");
+    label("saved-traffic-detail-status", details.join(""));
+    dialog.showModal();
+  }
+
+  function detailCell(row) {
+    const cell = element("td", "saved-traffic-cell");
+    const { scores, keywordCounts } = row.trafficDetails ?? {};
+    if (!scores && !keywordCounts) {
+      cell.append(element("span", "field-note", "未补查"));
+      return cell;
+    }
+    const button = element("button", "text-button", "查看详情");
+    button.type = "button";
+    const item = identity(row);
+    if (item) button.dataset.savedTrafficDetailKey = itemKey(item);
+    button.setAttribute("aria-label", `查看 ${row.asin} 的分来源流量详情`);
+    button.addEventListener("click", () => openDetails(row, button));
+    cell.append(button, element("span", "field-note", [
+      scores && `得分${detailLabels[scores.status] || "待确认"}`,
+      keywordCounts && `词数${detailLabels[keywordCounts.status] || "待确认"}`,
+    ].filter(Boolean).join(" · ")));
+    return cell;
+  }
+
+  function setRows(rows, latest) {
+    page = rows.map(identity).filter(Boolean);
+    if (!submitting && latest && (!job || (!active(job) && latest.id !== job.id && (job.id !== null || active(latest))))) {
+      job = latest;
+      stopping = null;
+    }
+    renderControls();
+    watchJob();
+  }
+
+  function watchJob() {
+    clearTimeout(pollTimer);
+    if (visible && active(job) && job.id && !polling) pollTimer = setTimeout(pollJob, 1800);
+  }
+
+  async function pollJob() {
+    const id = job?.id;
+    if (!visible || !id || !active(job) || polling) return;
+    polling = true;
+    try {
+      const latest = await request(`${endpoint}/${encodeURIComponent(id)}`);
+      if (job?.id !== id) return;
+      const changed = latest.processed !== job.processed || !active(latest);
+      job = latest;
+      if (!active(job)) stopping = null;
+      localError = "";
+      renderControls();
+      if (changed && visible) void refreshRows();
+    } catch (error) {
+      if (job?.id === id) {
+        localError = error.message;
+        renderJob();
+      }
+    } finally {
+      polling = false;
+      watchJob();
+    }
+  }
+
+  async function startJob() {
+    if (byId("saved-traffic-start").disabled || !visible) return;
+    submitting = true;
+    localError = "";
+    renderControls();
+    try {
+      job = await request(endpoint, { items: [...selected.values()], options: options() });
+      selected.clear();
+      if (!active(job) && visible) void refreshRows();
+    } catch (error) {
+      localError = error.message;
+    } finally {
+      submitting = false;
+      renderControls();
+      watchJob();
+    }
+  }
+
+  async function stopJob() {
+    const id = stopTarget;
+    byId("saved-traffic-stop-dialog").close();
+    if (!visible || !active(job) || !id || job.id !== id || stopPending()) return;
+    stopping = id;
+    localError = "";
+    renderJob();
+    try {
+      const latest = await request(`${endpoint}/${encodeURIComponent(id)}/stop`, {});
+      if (job?.id !== id) return;
+      if (active(job) || !active(latest)) job = latest;
+      if (!active(job)) {
+        stopping = null;
+        if (visible) void refreshRows();
+      }
+    } catch (error) {
+      if (job?.id === id) {
+        stopping = null;
+        localError = error.message;
+      }
+    } finally {
+      renderControls();
+      watchJob();
+    }
+  }
+
+  function setVisible(value) {
+    visible = value;
+    if (!visible) {
+      for (const id of ["saved-traffic-stop-dialog", "saved-traffic-detail-dialog"]) {
+        if (byId(id).open) byId(id).close();
+      }
+    }
+    renderControls();
+    watchJob();
+  }
+
+  byId("saved-traffic-select-page").addEventListener("change", event => {
+    for (const item of page) {
+      if (event.target.checked) selected.set(itemKey(item), item);
+      else selected.delete(itemKey(item));
+    }
+    renderControls();
+  });
+  byId("saved-traffic-clear").addEventListener("click", () => {
+    selected.clear();
+    renderControls();
+  });
+  byId("saved-traffic-scores").addEventListener("change", renderControls);
+  byId("saved-traffic-keywords").addEventListener("change", renderControls);
+  byId("saved-traffic-start").addEventListener("click", () => void startJob());
+  const stopDialog = byId("saved-traffic-stop-dialog");
+  byId("saved-traffic-stop").addEventListener("click", () => {
+    if (!active(job) || !job.id || stopPending()) return;
+    stopTarget = job.id;
+    stopDialog.showModal();
+  });
+  stopDialog.addEventListener("close", () => { if (!stopDialog.open) stopTarget = null; });
+  byId("saved-traffic-stop-dismiss").addEventListener("click", () => stopDialog.close());
+  byId("saved-traffic-stop-confirm").addEventListener("click", () => void stopJob());
+  const detailDialog = byId("saved-traffic-detail-dialog");
+  byId("saved-traffic-detail-close").addEventListener("click", () => detailDialog.close());
+  detailDialog.addEventListener("close", () => {
+    const origin = detailTrigger;
+    detailTrigger = null;
+    if (!visible || !origin) return;
+    const replacement = [...byId("saved-result-rows").querySelectorAll("[data-saved-traffic-detail-key]")]
+      .find(button => button.dataset.savedTrafficDetailKey === origin.dataset.savedTrafficDetailKey);
+    (origin.isConnected ? origin : replacement || byId("saved-result-search")).focus({ preventScroll: true });
+  });
+
+  window.savedTraffic = { checkboxCell, detailCell, setRows, setVisible, setRefresh: callback => { refreshRows = callback; } };
+})();

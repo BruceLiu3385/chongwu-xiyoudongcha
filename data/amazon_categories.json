@@ -1,0 +1,1333 @@
+{
+  "source": "https://docs.business.amazon.com/docs/product-search-api-categories",
+  "markets": {
+    "AU": [
+      [
+        "4974331051",
+        "Amazon Devices & Accessories"
+      ],
+      [
+        "2544160051",
+        "Apps & Games"
+      ],
+      [
+        "3969341051",
+        "Audible Books & Originals"
+      ],
+      [
+        "4851453051",
+        "Automotive"
+      ],
+      [
+        "4851510051",
+        "Baby"
+      ],
+      [
+        "4851567051",
+        "Beauty"
+      ],
+      [
+        "4851626051",
+        "Books"
+      ],
+      [
+        "4852330051",
+        "CDs & Vinyl"
+      ],
+      [
+        "4851856051",
+        "Clothing, Shoes & Accessories"
+      ],
+      [
+        "4851683051",
+        "Computers"
+      ],
+      [
+        "4851799051",
+        "Electronics"
+      ],
+      [
+        "4103126051",
+        "Everything Else"
+      ],
+      [
+        "5653743051",
+        "Garden"
+      ],
+      [
+        "5264048051",
+        "Gift Cards"
+      ],
+      [
+        "5547635051",
+        "Grocery"
+      ],
+      [
+        "4851917051",
+        "Health, Household & Personal Care"
+      ],
+      [
+        "4851975051",
+        "Home"
+      ],
+      [
+        "4852033051",
+        "Home Improvement"
+      ],
+      [
+        "4852150051",
+        "Kitchen & Dining"
+      ],
+      [
+        "4852207051",
+        "Lighting"
+      ],
+      [
+        "4852264051",
+        "Movies & TV"
+      ],
+      [
+        "4852387051",
+        "Musical Instruments"
+      ],
+      [
+        "5514967051",
+        "Pet Supplies"
+      ],
+      [
+        "4852502051",
+        "Software"
+      ],
+      [
+        "4852559051",
+        "Sports, Fitness & Outdoors"
+      ],
+      [
+        "4852445051",
+        "Stationery & Office Products"
+      ],
+      [
+        "4852617051",
+        "Toys & Games"
+      ],
+      [
+        "4852675051",
+        "Video Games"
+      ]
+    ],
+    "CA": [
+      [
+        "16286269011",
+        "Alexa Skills"
+      ],
+      [
+        "6386371011",
+        "Amazon Appstore"
+      ],
+      [
+        "16333543011",
+        "Amazon Devices & Accessories"
+      ],
+      [
+        "20037536011",
+        "Audible Books & Originals"
+      ],
+      [
+        "6948389011",
+        "Automotive"
+      ],
+      [
+        "3561346011",
+        "Baby"
+      ],
+      [
+        "6205124011",
+        "Beauty & Personal Care"
+      ],
+      [
+        "916520",
+        "Books"
+      ],
+      [
+        "21204935011",
+        "Clothing, Shoes & Accessories"
+      ],
+      [
+        "667823011",
+        "Electronics"
+      ],
+      [
+        "2356392011",
+        "Everything Else"
+      ],
+      [
+        "9230166011",
+        "Gift Cards"
+      ],
+      [
+        "6967215011",
+        "Grocery & Gourmet Food"
+      ],
+      [
+        "16708697011",
+        "Handmade"
+      ],
+      [
+        "6205177011",
+        "Health & Personal Care"
+      ],
+      [
+        "2206275011",
+        "Home & Kitchen"
+      ],
+      [
+        "11076213011",
+        "Industrial & Scientific"
+      ],
+      [
+        "2972705011",
+        "Kindle Store"
+      ],
+      [
+        "917972",
+        "Movies & TV"
+      ],
+      [
+        "916514",
+        "Music"
+      ],
+      [
+        "6916844011",
+        "Musical Instruments, Stage & Studio"
+      ],
+      [
+        "6205511011",
+        "Office Products"
+      ],
+      [
+        "6205499011",
+        "Patio, Lawn & Garden"
+      ],
+      [
+        "6205514011",
+        "Pet Supplies"
+      ],
+      [
+        "18730296011",
+        "Prime Video"
+      ],
+      [
+        "3198021",
+        "Software"
+      ],
+      [
+        "2242989011",
+        "Sports & Outdoors"
+      ],
+      [
+        "3006902011",
+        "Tools & Home Improvement"
+      ],
+      [
+        "6205517011",
+        "Toys & Games"
+      ],
+      [
+        "3198031",
+        "Video Games"
+      ]
+    ],
+    "DE": [
+      [
+        "10068460031",
+        "Alexa Skills"
+      ],
+      [
+        "12598632031",
+        "Amazon-Geräte & Zubehör"
+      ],
+      [
+        "1661648031",
+        "Apps & Spiele"
+      ],
+      [
+        "15759345031",
+        "Audible Hörbücher & Originals"
+      ],
+      [
+        "78191031",
+        "Auto & Motorrad"
+      ],
+      [
+        "355007011",
+        "Baby"
+      ],
+      [
+        "80084031",
+        "Baumarkt"
+      ],
+      [
+        "213083031",
+        "Beleuchtung"
+      ],
+      [
+        "186606",
+        "Bücher"
+      ],
+      [
+        "192416031",
+        "Bürobedarf & Schreibwaren"
+      ],
+      [
+        "340843031",
+        "Computer & Zubehör"
+      ],
+      [
+        "64187031",
+        "Drogerie & Körperpflege"
+      ],
+      [
+        "284266",
+        "DVD & Blu-ray"
+      ],
+      [
+        "908823031",
+        "Elektro-Großgeräte"
+      ],
+      [
+        "562066",
+        "Elektronik & Foto"
+      ],
+      [
+        "11961464031",
+        "Fashion"
+      ],
+      [
+        "300992",
+        "Games"
+      ],
+      [
+        "10925031",
+        "Garten"
+      ],
+      [
+        "1571256031",
+        "Geschenkgutscheine"
+      ],
+      [
+        "5866098031",
+        "Gewerbe, Industrie & Wissenschaft"
+      ],
+      [
+        "9699311031",
+        "Handmade-Produkte"
+      ],
+      [
+        "340852031",
+        "Haustier"
+      ],
+      [
+        "530484031",
+        "Kindle-Shop"
+      ],
+      [
+        "84230031",
+        "Kosmetik"
+      ],
+      [
+        "3167641",
+        "Küche, Haushalt & Wohnen"
+      ],
+      [
+        "340846031",
+        "Lebensmittel & Getränke"
+      ],
+      [
+        "1161658",
+        "Magazine"
+      ],
+      [
+        "255882",
+        "Musik-CDs & Vinyl"
+      ],
+      [
+        "77195031",
+        "Musik-Downloads"
+      ],
+      [
+        "340849031",
+        "Musikinstrumente & DJ-Equipment"
+      ],
+      [
+        "3010075031",
+        "Prime Video"
+      ],
+      [
+        "301927",
+        "Software"
+      ],
+      [
+        "72921031",
+        "Sonstiges"
+      ],
+      [
+        "12950651",
+        "Spielzeug"
+      ],
+      [
+        "16435051",
+        "Sport & Freizeit"
+      ]
+    ],
+    "ES": [
+      [
+        "13944662031",
+        "Alexa Skills"
+      ],
+      [
+        "6198072031",
+        "Alimentación y bebidas"
+      ],
+      [
+        "1661649031",
+        "Aplicaciones y juegos"
+      ],
+      [
+        "17465192031",
+        "Audible Libros y Originales"
+      ],
+      [
+        "1703495031",
+        "Bebé"
+      ],
+      [
+        "6198054031",
+        "Belleza"
+      ],
+      [
+        "2454133031",
+        "Bricolaje y herramientas"
+      ],
+      [
+        "599373031",
+        "CD y vinilos"
+      ],
+      [
+        "3564279031",
+        "Cheques regalo"
+      ],
+      [
+        "1951051031",
+        "Coche y moto"
+      ],
+      [
+        "2454136031",
+        "Deportes y aire libre"
+      ],
+      [
+        "12598806031",
+        "Dispositivos Amazon y accesorios"
+      ],
+      [
+        "599370031",
+        "Electrónica"
+      ],
+      [
+        "4772050031",
+        "Grandes electrodomésticos"
+      ],
+      [
+        "599391031",
+        "Hogar y cocina"
+      ],
+      [
+        "3564289031",
+        "Iluminación"
+      ],
+      [
+        "5866088031",
+        "Industria, empresas y ciencia"
+      ],
+      [
+        "667049031",
+        "Informática"
+      ],
+      [
+        "3628866031",
+        "Instrumentos musicales"
+      ],
+      [
+        "1571259031",
+        "Jardín"
+      ],
+      [
+        "599385031",
+        "Juguetes y juegos"
+      ],
+      [
+        "599364031",
+        "Libros"
+      ],
+      [
+        "5512276031",
+        "Moda"
+      ],
+      [
+        "1748200031",
+        "Música digital"
+      ],
+      [
+        "3628728031",
+        "Oficina y papelería"
+      ],
+      [
+        "667040031",
+        "Otros Productos"
+      ],
+      [
+        "599379031",
+        "Películas y TV"
+      ],
+      [
+        "16296206031",
+        "Prime Video"
+      ],
+      [
+        "9699482031",
+        "Productos Handmade"
+      ],
+      [
+        "12472654031",
+        "Productos para mascotas"
+      ],
+      [
+        "3677430031",
+        "Salud y cuidado personal"
+      ],
+      [
+        "599376031",
+        "Software"
+      ],
+      [
+        "818936031",
+        "Tienda Kindle"
+      ],
+      [
+        "599382031",
+        "Videojuegos"
+      ]
+    ],
+    "FR": [
+      [
+        "1571268031",
+        "Animalerie"
+      ],
+      [
+        "12598689031",
+        "Appareils Amazon et Accessoires"
+      ],
+      [
+        "1661654031",
+        "Applis et Jeux"
+      ],
+      [
+        "1571265031",
+        "Auto et Moto"
+      ],
+      [
+        "72919031",
+        "Autres"
+      ],
+      [
+        "197858031",
+        "Beauté et Parfum"
+      ],
+      [
+        "2524127031",
+        "Boutique cartes cadeaux"
+      ],
+      [
+        "672108031",
+        "Boutique Kindle"
+      ],
+      [
+        "590748031",
+        "Bricolage"
+      ],
+      [
+        "206617031",
+        "Bébé et Puériculture"
+      ],
+      [
+        "301062",
+        "CD et Vinyles"
+      ],
+      [
+        "5866109031",
+        "Commerce, Industrie et Science"
+      ],
+      [
+        "57004031",
+        "Cuisine et Maison"
+      ],
+      [
+        "405322",
+        "DVD et Blu-ray"
+      ],
+      [
+        "3635788031",
+        "Epicerie"
+      ],
+      [
+        "192419031",
+        "Fournitures de bureau"
+      ],
+      [
+        "908826031",
+        "Gros électroménager"
+      ],
+      [
+        "13921051",
+        "High-Tech"
+      ],
+      [
+        "197861031",
+        "Hygiène et Santé"
+      ],
+      [
+        "340858031",
+        "Informatique"
+      ],
+      [
+        "340861031",
+        "Instruments de musique et Sono"
+      ],
+      [
+        "3557027031",
+        "Jardin"
+      ],
+      [
+        "322086011",
+        "Jeux et Jouets"
+      ],
+      [
+        "530490",
+        "Jeux vidéo"
+      ],
+      [
+        "301061",
+        "Livres"
+      ],
+      [
+        "17941536031",
+        "Livres et œuvres originales Audible"
+      ],
+      [
+        "530488",
+        "Logiciels"
+      ],
+      [
+        "213080031",
+        "Luminaires et Éclairage"
+      ],
+      [
+        "11961521031",
+        "Mode"
+      ],
+      [
+        "16296092031",
+        "Prime Video"
+      ],
+      [
+        "9699368031",
+        "Produits Handmade"
+      ],
+      [
+        "13944548031",
+        "Skills Alexa"
+      ],
+      [
+        "325614031",
+        "Sports et Loisirs"
+      ],
+      [
+        "77196031",
+        "Téléchargement de Musique"
+      ]
+    ],
+    "IT": [
+      [
+        "6198092031",
+        "Alimentari e cura della casa"
+      ],
+      [
+        "425919031",
+        "Altro"
+      ],
+      [
+        "1661660031",
+        "App e Giochi"
+      ],
+      [
+        "17941650031",
+        "Audiolibri Audible e Original"
+      ],
+      [
+        "1571280031",
+        "Auto e Moto"
+      ],
+      [
+        "6198082031",
+        "Bellezza"
+      ],
+      [
+        "3557017031",
+        "Buoni regalo"
+      ],
+      [
+        "3606310031",
+        "Cancelleria e prodotti per ufficio"
+      ],
+      [
+        "524015031",
+        "Casa e cucina"
+      ],
+      [
+        "412600031",
+        "CD e Vinili"
+      ],
+      [
+        "5866068031",
+        "Commercio, Industria e Scienza"
+      ],
+      [
+        "12598749031",
+        "Dispositivi Amazon & Accessori"
+      ],
+      [
+        "412609031",
+        "Elettronica"
+      ],
+      [
+        "2454160031",
+        "Fai da te"
+      ],
+      [
+        "412606031",
+        "Film e TV"
+      ],
+      [
+        "635016031",
+        "Giardino e giardinaggio"
+      ],
+      [
+        "523997031",
+        "Giochi e giocattoli"
+      ],
+      [
+        "14437356031",
+        "Grandi elettrodomestici"
+      ],
+      [
+        "1571292031",
+        "Illuminazione"
+      ],
+      [
+        "425916031",
+        "Informatica"
+      ],
+      [
+        "818937031",
+        "Kindle Store"
+      ],
+      [
+        "411663031",
+        "Libri"
+      ],
+      [
+        "5512286031",
+        "Moda"
+      ],
+      [
+        "1748203031",
+        "Musica Digitale"
+      ],
+      [
+        "1571286031",
+        "Prima infanzia"
+      ],
+      [
+        "16296149031",
+        "Prime Video"
+      ],
+      [
+        "9699425031",
+        "Prodotti Handmade"
+      ],
+      [
+        "12472499031",
+        "Prodotti per animali domestici"
+      ],
+      [
+        "1571289031",
+        "Salute e cura della persona"
+      ],
+      [
+        "13944605031",
+        "Skill Alexa"
+      ],
+      [
+        "412612031",
+        "Software"
+      ],
+      [
+        "524012031",
+        "Sport e tempo libero"
+      ],
+      [
+        "3628629031",
+        "Strumenti musicali"
+      ],
+      [
+        "412603031",
+        "Videogiochi"
+      ]
+    ],
+    "JP": [
+      [
+        "4788676051",
+        "Alexaスキル"
+      ],
+      [
+        "4976279051",
+        "Amazonデバイス・アクセサリ"
+      ],
+      [
+        "7471076051",
+        "Audibleオーディオブック"
+      ],
+      [
+        "2016929051",
+        "DIY・工具・ガーデン"
+      ],
+      [
+        "561958",
+        "DVD"
+      ],
+      [
+        "2250738051",
+        "Kindleストア"
+      ],
+      [
+        "637392",
+        "PCソフト"
+      ],
+      [
+        "2351649051",
+        "Prime Video"
+      ],
+      [
+        "13299531",
+        "おもちゃ"
+      ],
+      [
+        "2381130051",
+        "アプリ＆ゲーム"
+      ],
+      [
+        "2351652051",
+        "ギフトカード"
+      ],
+      [
+        "637394",
+        "ゲーム"
+      ],
+      [
+        "14304371",
+        "スポーツ＆アウトドア"
+      ],
+      [
+        "2128134051",
+        "デジタルミュージック"
+      ],
+      [
+        "160384011",
+        "ドラッグストア"
+      ],
+      [
+        "2127209051",
+        "パソコン・周辺機器"
+      ],
+      [
+        "52374051",
+        "ビューティー"
+      ],
+      [
+        "2320455051",
+        "ファイナンス"
+      ],
+      [
+        "2229202051",
+        "ファッション"
+      ],
+      [
+        "344845011",
+        "ベビー＆マタニティ"
+      ],
+      [
+        "2127212051",
+        "ペット用品"
+      ],
+      [
+        "2277721051",
+        "ホビー"
+      ],
+      [
+        "3828871",
+        "ホーム＆キッチン"
+      ],
+      [
+        "561956",
+        "ミュージック"
+      ],
+      [
+        "2277724051",
+        "大型家電"
+      ],
+      [
+        "3210981",
+        "家電＆カメラ"
+      ],
+      [
+        "86731051",
+        "文房具・オフィス用品"
+      ],
+      [
+        "465392",
+        "本"
+      ],
+      [
+        "2123629051",
+        "楽器・音響機器"
+      ],
+      [
+        "52033011",
+        "洋書"
+      ],
+      [
+        "3445393051",
+        "産業・研究開発用品"
+      ],
+      [
+        "2017304051",
+        "車＆バイク"
+      ],
+      [
+        "57239051",
+        "食品・飲料・お酒"
+      ]
+    ],
+    "MX": [
+      [
+        "17553254011",
+        "Alexa Skills"
+      ],
+      [
+        "17608484011",
+        "Alimentos y Bebidas"
+      ],
+      [
+        "21235439011",
+        "Apps y Juegos"
+      ],
+      [
+        "13848848011",
+        "Automotriz y Motocicletas"
+      ],
+      [
+        "9482650011",
+        "Bebé"
+      ],
+      [
+        "11260452011",
+        "Belleza"
+      ],
+      [
+        "9482660011",
+        "Deportes y Aire libre"
+      ],
+      [
+        "16333429011",
+        "Dispositivos Amazon y Accesorios"
+      ],
+      [
+        "9482558011",
+        "Electrónicos"
+      ],
+      [
+        "9482670011",
+        "Herramientas y Mejoras del Hogar"
+      ],
+      [
+        "9482593011",
+        "Hogar y Cocina"
+      ],
+      [
+        "11076223011",
+        "Industria, Empresas y Ciencia"
+      ],
+      [
+        "13848858011",
+        "Instrumentos Musicales"
+      ],
+      [
+        "16215357011",
+        "Jardín"
+      ],
+      [
+        "11260442011",
+        "Juguetes y Juegos"
+      ],
+      [
+        "9298576011",
+        "Libros"
+      ],
+      [
+        "206204099011",
+        "Libros Audibles y Originales"
+      ],
+      [
+        "9482620011",
+        "Música"
+      ],
+      [
+        "9673844011",
+        "Oficina y Papelería"
+      ],
+      [
+        "9482630011",
+        "Películas y Series de TV"
+      ],
+      [
+        "18730353011",
+        "Prime Video"
+      ],
+      [
+        "16566964011",
+        "Productos Handmade"
+      ],
+      [
+        "11782336011",
+        "Productos para animales"
+      ],
+      [
+        "13848838011",
+        "Ropa, Zapatos y Accesorios"
+      ],
+      [
+        "9482610011",
+        "Salud y Cuidado Personal"
+      ],
+      [
+        "9482690011",
+        "Software"
+      ],
+      [
+        "19117234011",
+        "Tarjetas de Regalo"
+      ],
+      [
+        "6446439011",
+        "Tienda Kindle"
+      ],
+      [
+        "9482640011",
+        "Videojuegos"
+      ]
+    ],
+    "UK": [
+      [
+        "10068517031",
+        "Alexa Skills"
+      ],
+      [
+        "12598575031",
+        "Amazon Devices & Accessories"
+      ],
+      [
+        "1661657031",
+        "Apps & Games"
+      ],
+      [
+        "17941707031",
+        "Audible Books & Originals"
+      ],
+      [
+        "248877031",
+        "Automotive"
+      ],
+      [
+        "59624031",
+        "Baby Products"
+      ],
+      [
+        "117332031",
+        "Beauty"
+      ],
+      [
+        "266239",
+        "Books"
+      ],
+      [
+        "5866054031",
+        "Business, Industry & Science"
+      ],
+      [
+        "229816",
+        "CDs & Vinyl"
+      ],
+      [
+        "340831031",
+        "Computers & Accessories"
+      ],
+      [
+        "77197031",
+        "Digital Music"
+      ],
+      [
+        "79903031",
+        "DIY & Tools"
+      ],
+      [
+        "560798",
+        "Electronics & Photo"
+      ],
+      [
+        "72911031",
+        "Everything Else"
+      ],
+      [
+        "11961407031",
+        "Fashion"
+      ],
+      [
+        "1571304031",
+        "Gift Cards"
+      ],
+      [
+        "340834031",
+        "Grocery"
+      ],
+      [
+        "9699254031",
+        "Handmade Products"
+      ],
+      [
+        "65801031",
+        "Health & Personal Care"
+      ],
+      [
+        "3146281",
+        "Home & Garden"
+      ],
+      [
+        "341677031",
+        "Kindle Store"
+      ],
+      [
+        "908798031",
+        "Large Appliances"
+      ],
+      [
+        "213077031",
+        "Lighting"
+      ],
+      [
+        "340837031",
+        "Musical Instruments & DJ"
+      ],
+      [
+        "300703",
+        "PC & Video Games"
+      ],
+      [
+        "340840031",
+        "Pet Supplies"
+      ],
+      [
+        "3010085031",
+        "Prime Video"
+      ],
+      [
+        "300435",
+        "Software"
+      ],
+      [
+        "318949011",
+        "Sports & Outdoors"
+      ],
+      [
+        "192413031",
+        "Stationery & Office Supplies"
+      ],
+      [
+        "468292",
+        "Toys & Games"
+      ]
+    ],
+    "US": [
+      [
+        "13727921011",
+        "Alexa Skills"
+      ],
+      [
+        "16333372011",
+        "Amazon Devices & Accessories"
+      ],
+      [
+        "18981045011",
+        "Amazon Luxury"
+      ],
+      [
+        "2619525011",
+        "Appliances"
+      ],
+      [
+        "2350149011",
+        "Apps & Games"
+      ],
+      [
+        "2617941011",
+        "Arts, Crafts & Sewing"
+      ],
+      [
+        "18145289011",
+        "Audible Books & Originals"
+      ],
+      [
+        "15684181",
+        "Automotive"
+      ],
+      [
+        "165796011",
+        "Baby Products"
+      ],
+      [
+        "3760911",
+        "Beauty & Personal Care"
+      ],
+      [
+        "283155",
+        "Books"
+      ],
+      [
+        "5174",
+        "CDs & Vinyl"
+      ],
+      [
+        "2335752011",
+        "Cell Phones & Accessories"
+      ],
+      [
+        "7141123011",
+        "Clothing, Shoes & Jewelry"
+      ],
+      [
+        "4991425011",
+        "Collectibles & Fine Art"
+      ],
+      [
+        "3561432011",
+        "Credit & Payment Cards"
+      ],
+      [
+        "163856011",
+        "Digital Music"
+      ],
+      [
+        "172282",
+        "Electronics"
+      ],
+      [
+        "10272111",
+        "Everything Else"
+      ],
+      [
+        "2238192011",
+        "Gift Cards"
+      ],
+      [
+        "16310101",
+        "Grocery & Gourmet Food"
+      ],
+      [
+        "11260432011",
+        "Handmade Products"
+      ],
+      [
+        "3760901",
+        "Health & Household"
+      ],
+      [
+        "8098158011",
+        "Home & Business Services"
+      ],
+      [
+        "1055398",
+        "Home & Kitchen"
+      ],
+      [
+        "16310091",
+        "Industrial & Scientific"
+      ],
+      [
+        "133140011",
+        "Kindle Store"
+      ],
+      [
+        "599858",
+        "Magazine Subscriptions"
+      ],
+      [
+        "2625373011",
+        "Movies & TV"
+      ],
+      [
+        "11091801",
+        "Musical Instruments"
+      ],
+      [
+        "1064954",
+        "Office Products"
+      ],
+      [
+        "2972638011",
+        "Patio, Lawn & Garden"
+      ],
+      [
+        "2619533011",
+        "Pet Supplies"
+      ],
+      [
+        "229534",
+        "Software"
+      ],
+      [
+        "3375251",
+        "Sports & Outdoors"
+      ],
+      [
+        "228013",
+        "Tools & Home Improvement"
+      ],
+      [
+        "165793011",
+        "Toys & Games"
+      ],
+      [
+        "468642",
+        "Video Games"
+      ]
+    ]
+  }
+}

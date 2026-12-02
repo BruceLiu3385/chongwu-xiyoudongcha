@@ -1,0 +1,7 @@
+.env.local
+.local/
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+

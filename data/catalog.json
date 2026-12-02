@@ -1,0 +1,4495 @@
+[
+  {
+    "id": "asin-info",
+    "name": "商品基础信息",
+    "group": "商品与 ASIN",
+    "method": "POST",
+    "path": "/v1/asins/info",
+    "description": "批量读取商品标题、主图、价格、星级、评分数及商品链接。",
+    "docs": "https://openapi-doc.xydc.com/335282030e0",
+    "credits": "每个 ASIN 1 Credit，单次最多 100 个",
+    "sample": {
+      "entities": [
+        {
+          "country": "US",
+          "asin": "B091ZFL4X5"
+        },
+        {
+          "country": "DE",
+          "asin": "B0CHXFCYCR"
+        }
+      ]
+    },
+    "parameters": [
+      {
+        "name": "entities",
+        "type": "array",
+        "required": true,
+        "description": "",
+        "children": [
+          {
+            "name": "country",
+            "type": "string",
+            "required": true,
+            "description": "国家",
+            "enum": [
+              "US",
+              "CA",
+              "MX",
+              "BR",
+              "UK",
+              "DE",
+              "ES",
+              "IT",
+              "FR",
+              "JP",
+              "AU",
+              "SA",
+              "AE"
+            ],
+            "minLength": 2,
+            "maxLength": 2
+          },
+          {
+            "name": "asin",
+            "type": "string",
+            "required": true,
+            "description": "ASIN",
+            "minLength": 10,
+            "maxLength": 10
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        },
+        "maxItems": 100
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "entities",
+        "type": "array",
+        "required": true,
+        "description": "",
+        "children": [
+          {
+            "name": "country",
+            "type": "string",
+            "required": false,
+            "description": "国家",
+            "enum": [
+              "US",
+              "CA",
+              "MX",
+              "BR",
+              "UK",
+              "DE",
+              "ES",
+              "IT",
+              "FR",
+              "JP",
+              "AU",
+              "SA",
+              "AE"
+            ],
+            "minLength": 2,
+            "maxLength": 2
+          },
+          {
+            "name": "asin",
+            "type": "string",
+            "required": false,
+            "description": "ASIN",
+            "minLength": 10,
+            "maxLength": 10
+          },
+          {
+            "name": "amazonUrl",
+            "type": "string",
+            "required": false,
+            "description": "ASIN的listing链接"
+          },
+          {
+            "name": "smallPicUrl",
+            "type": "string",
+            "required": false,
+            "description": "ASIN主图url（小尺寸_128px）"
+          },
+          {
+            "name": "bigPicUrl",
+            "type": "string",
+            "required": false,
+            "description": "ASIN主图url（大尺寸_512px）"
+          },
+          {
+            "name": "currency",
+            "type": "string",
+            "required": false,
+            "description": "货币代码"
+          },
+          {
+            "name": "price",
+            "type": "string",
+            "required": false,
+            "description": "ASIN价格",
+            "nullable": true
+          },
+          {
+            "name": "ratings",
+            "type": "integer",
+            "required": false,
+            "description": "Ratings数量",
+            "nullable": true
+          },
+          {
+            "name": "stars",
+            "type": "string",
+            "required": false,
+            "description": "Ratings评分",
+            "nullable": true
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "description": "ASIN标题"
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "asin-traffic",
+    "name": "近 7 天与前 7 天流量",
+    "group": "商品与 ASIN",
+    "method": "POST",
+    "path": "/v1/asins/traffic",
+    "description": "批量比较两期自然、广告和总流量得分，并读取近 7 天词数、占比及环比。",
+    "docs": "https://openapi-doc.xydc.com/312439564e0",
+    "credits": "每个 ASIN 1 Credit，单次最多 100 个",
+    "sample": {
+      "entities": [
+        {
+          "country": "US",
+          "asin": "B09PCSR9SX"
+        },
+        {
+          "country": "US",
+          "asin": "B006HFJA12"
+        }
+      ]
+    },
+    "parameters": [
+      {
+        "name": "entities",
+        "type": "array",
+        "required": true,
+        "description": "每次请求最多100个ASIN",
+        "children": [
+          {
+            "name": "country",
+            "type": "string",
+            "required": true,
+            "description": "国家",
+            "enum": [
+              "US",
+              "CA",
+              "MX",
+              "BR",
+              "UK",
+              "DE",
+              "ES",
+              "IT",
+              "FR",
+              "JP",
+              "AU",
+              "SA",
+              "AE"
+            ],
+            "minLength": 2,
+            "maxLength": 2
+          },
+          {
+            "name": "asin",
+            "type": "string",
+            "required": true,
+            "description": "ASIN",
+            "minLength": 10,
+            "maxLength": 10
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        },
+        "maxItems": 100
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "entities",
+        "type": "array",
+        "required": true,
+        "description": "",
+        "children": [
+          {
+            "name": "country",
+            "type": "string",
+            "required": true,
+            "description": "国家",
+            "enum": [
+              "US",
+              "CA",
+              "MX",
+              "BR",
+              "UK",
+              "DE",
+              "ES",
+              "IT",
+              "FR",
+              "JP",
+              "AU",
+              "SA",
+              "AE"
+            ],
+            "minLength": 2,
+            "maxLength": 2
+          },
+          {
+            "name": "asin",
+            "type": "string",
+            "required": true,
+            "description": "ASIN",
+            "minLength": 10,
+            "maxLength": 10
+          },
+          {
+            "name": "organicTraffic",
+            "type": "integer",
+            "required": true,
+            "description": "近7天自然流量"
+          },
+          {
+            "name": "advertisingTraffic",
+            "type": "integer",
+            "required": true,
+            "description": "近7天广告流量"
+          },
+          {
+            "name": "totalTraffic",
+            "type": "integer",
+            "required": true,
+            "description": "近7天总流量"
+          },
+          {
+            "name": "organicSearchTermCount",
+            "type": "integer",
+            "required": true,
+            "description": "近7天自然关键词数量"
+          },
+          {
+            "name": "advertisingSearchTermCount",
+            "type": "integer",
+            "required": true,
+            "description": "近7天广告关键词数量"
+          },
+          {
+            "name": "previous7DaysOrganicTraffic",
+            "type": "integer",
+            "required": true,
+            "description": "前一个7天自然流量"
+          },
+          {
+            "name": "previous7DaysAdvertisingTraffic",
+            "type": "integer",
+            "required": true,
+            "description": "前一个7天广告流量"
+          },
+          {
+            "name": "previous7DaysTotalTraffic",
+            "type": "integer",
+            "required": true,
+            "description": "前一个7天总流量"
+          },
+          {
+            "name": "organicTrafficRatio",
+            "type": "number",
+            "required": true,
+            "description": "近7天自然流量占比",
+            "nullable": true
+          },
+          {
+            "name": "advertisingTrafficRatio",
+            "type": "number",
+            "required": true,
+            "description": "近7天广告流量占比",
+            "nullable": true
+          },
+          {
+            "name": "organicTrafficGrowthRate",
+            "type": "number",
+            "required": true,
+            "description": "近7天自然流量增长率（环比）",
+            "nullable": true
+          },
+          {
+            "name": "advertisingTrafficGrowthRate",
+            "type": "number",
+            "required": true,
+            "description": "近7天广告流量增长率（环比）",
+            "nullable": true
+          },
+          {
+            "name": "totalTrafficGrowthRate",
+            "type": "number",
+            "required": true,
+            "description": "近7天总流量增长率（环比）",
+            "nullable": true
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "asin-orders",
+    "name": "近 30 天订单量",
+    "group": "商品与 ASIN",
+    "method": "POST",
+    "path": "/v1/asins/orders",
+    "description": "按站点批量查询 ASIN 的近 30 天订单量。",
+    "docs": "https://openapi-doc.xydc.com/339953324e0",
+    "credits": "每 5 个 ASIN 1 Credit，向上取整，单次最多 100 个",
+    "sample": {
+      "asins": [
+        "B0DR3BRJZL",
+        "B0DR393GJ6"
+      ],
+      "country": "US"
+    },
+    "parameters": [
+      {
+        "name": "asins",
+        "type": "array",
+        "required": true,
+        "description": "ASIN数组",
+        "items": {
+          "name": "item",
+          "type": "string",
+          "required": false,
+          "description": "ASIN",
+          "minLength": 10,
+          "maxLength": 10
+        },
+        "maxItems": 100
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "entities",
+        "type": "array",
+        "required": true,
+        "description": "",
+        "children": [
+          {
+            "name": "asin",
+            "type": "string",
+            "required": false,
+            "description": "ASIN",
+            "minLength": 10,
+            "maxLength": 10
+          },
+          {
+            "name": "orders",
+            "type": "integer",
+            "required": false,
+            "description": "订单量"
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      }
+    ]
+  },
+  {
+    "id": "asin-orders-monthly",
+    "name": "月订单量趋势",
+    "group": "商品与 ASIN",
+    "method": "POST",
+    "path": "/v1/asins/orders/trends",
+    "description": "查询商品指定自然月范围内的订单量变化。",
+    "docs": "https://openapi-doc.xydc.com/328160994e0",
+    "credits": "每 6 个月 1 Credit，向上取整",
+    "sample": {
+      "asin": "B09XS7JWHH",
+      "country": "US",
+      "startMonth": "2025-05",
+      "endMonth": "2025-06"
+    },
+    "parameters": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "startMonth",
+        "type": "string",
+        "required": true,
+        "description": "开始月份（YYYY-MM）",
+        "format": "month",
+        "pattern": "^\\d{4}-\\d{2}$"
+      },
+      {
+        "name": "endMonth",
+        "type": "string",
+        "required": true,
+        "description": "结束月份（YYYY-MM）",
+        "format": "month",
+        "pattern": "^\\d{4}-\\d{2}$"
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "trends",
+        "type": "array",
+        "required": true,
+        "description": "趋势",
+        "children": [
+          {
+            "name": "date",
+            "type": "string",
+            "required": true,
+            "description": "趋势开始月份（YYYY-MM格式）",
+            "format": "date",
+            "pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])$"
+          },
+          {
+            "name": "orders",
+            "type": "integer",
+            "required": true,
+            "description": "订单量"
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "asin-bsr-daily",
+    "name": "类目 BSR 日趋势",
+    "group": "商品与 ASIN",
+    "method": "POST",
+    "path": "/v1/asins/bsrInfo/trends/daily",
+    "description": "查看商品每天的大类目及子类目排名和类目层级。 文档注明数据源为 Keepa，暂不覆盖 AU、SA、AE。",
+    "docs": "https://openapi-doc.xydc.com/327781736e0",
+    "credits": "每 10 天 1 Credit，向上取整",
+    "sample": {
+      "country": "US",
+      "asin": "B0DR3BRJZL",
+      "startDate": "2025-04-27",
+      "endDate": "2025-04-29"
+    },
+    "parameters": [
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "数据来源于Keepa（暂不支持AU、SA、AE站点）",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "FR",
+          "ES",
+          "IT",
+          "JP"
+        ]
+      },
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "startDate",
+        "type": "string",
+        "required": true,
+        "description": "开始日期（YYYY-MM-DD）",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      {
+        "name": "endDate",
+        "type": "string",
+        "required": true,
+        "description": "结束日期（YYYY-MM-DD）",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "数据来源于Keepa（暂不支持AU、SA、AE站点）",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "categoryTree",
+        "type": "array",
+        "required": true,
+        "description": "类目树字典",
+        "children": [
+          {
+            "name": "categoryId",
+            "type": "string",
+            "required": true,
+            "description": "类目ID"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": true,
+            "description": "类目名"
+          },
+          {
+            "name": "root",
+            "type": "boolean",
+            "required": true,
+            "description": "true：类目为大类，false：类目为小类"
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      },
+      {
+        "name": "trends",
+        "type": "array",
+        "required": true,
+        "description": "",
+        "children": [
+          {
+            "name": "date",
+            "type": "string",
+            "required": true,
+            "description": "日期 YYYY-MM-DD格式",
+            "format": "date",
+            "pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.\\d+)?([-+])([01][0-9]|2[0-3]):([0-5][0-9])$"
+          },
+          {
+            "name": "values",
+            "type": "array",
+            "required": true,
+            "description": "",
+            "children": [
+              {
+                "name": "categoryId",
+                "type": "string",
+                "required": true,
+                "description": "类目ID"
+              },
+              {
+                "name": "rank",
+                "type": "integer",
+                "required": true,
+                "description": "类目排名"
+              }
+            ],
+            "items": {
+              "name": "item",
+              "type": "object",
+              "required": false,
+              "description": ""
+            }
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "asin-info-daily",
+    "name": "商品价格与评分日趋势",
+    "group": "商品与 ASIN",
+    "method": "POST",
+    "path": "/v1/asins/info/trends/daily",
+    "description": "查看每日展示价、促销价、Prime 价、优惠、星级及评分数。",
+    "docs": "https://openapi-doc.xydc.com/331311535e0",
+    "credits": "每 10 天 1 Credit，向上取整",
+    "sample": {
+      "country": "US",
+      "asin": "B0DLFCN4J5",
+      "startDate": "2025-05-01",
+      "endDate": "2025-05-07"
+    },
+    "parameters": [
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": ""
+      },
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": ""
+      },
+      {
+        "name": "startDate",
+        "type": "string",
+        "required": true,
+        "description": "开始日期（YYYY-MM-DD）",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      {
+        "name": "endDate",
+        "type": "string",
+        "required": true,
+        "description": "结束日期（YYYY-MM-DD）",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "trends",
+        "type": "array",
+        "required": true,
+        "description": "",
+        "children": [
+          {
+            "name": "date",
+            "type": "string",
+            "required": true,
+            "description": "日期（YYYY-MM-DD格式）",
+            "format": "date",
+            "pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.\\d+)?([-+])([01][0-9]|2[0-3]):([0-5][0-9])$"
+          },
+          {
+            "name": "ratings",
+            "type": "integer",
+            "required": true,
+            "description": "Ratings数量"
+          },
+          {
+            "name": "stars",
+            "type": "string",
+            "required": true,
+            "description": "Ratings评分"
+          },
+          {
+            "name": "priceDistribution",
+            "type": "object",
+            "required": true,
+            "description": "价格及促销数据",
+            "children": [
+              {
+                "name": "display",
+                "type": "string",
+                "required": true,
+                "description": "展示价格（非划线价）"
+              },
+              {
+                "name": "deal",
+                "type": "string",
+                "required": true,
+                "description": "Deal价格"
+              },
+              {
+                "name": "strikethrough",
+                "type": "string",
+                "required": true,
+                "description": "划线价"
+              },
+              {
+                "name": "prime",
+                "type": "string",
+                "required": true,
+                "description": "Prime价格"
+              },
+              {
+                "name": "promotion",
+                "type": "array",
+                "required": true,
+                "description": "Promotion列表",
+                "items": {
+                  "name": "item",
+                  "type": "string",
+                  "required": false,
+                  "description": ""
+                }
+              },
+              {
+                "name": "coupon",
+                "type": "array",
+                "required": true,
+                "description": "Coupon列表",
+                "items": {
+                  "name": "item",
+                  "type": "string",
+                  "required": false,
+                  "description": ""
+                }
+              },
+              {
+                "name": "subscribe",
+                "type": "array",
+                "required": true,
+                "description": "Subscription列表",
+                "items": {
+                  "name": "item",
+                  "type": "string",
+                  "required": false,
+                  "description": ""
+                }
+              },
+              {
+                "name": "other",
+                "type": "array",
+                "required": true,
+                "description": "其它促销列表",
+                "items": {
+                  "name": "item",
+                  "type": "string",
+                  "required": false,
+                  "description": ""
+                }
+              }
+            ]
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "asin-info-change-daily",
+    "name": "标题与主图变动",
+    "group": "商品与 ASIN",
+    "method": "POST",
+    "path": "/v1/asins/infoChange/trends/daily",
+    "description": "查询商品标题、主图等基础信息的每日变更及前后记录。",
+    "docs": "https://openapi-doc.xydc.com/325279983e0",
+    "credits": "每 10 天 1 Credit，向上取整",
+    "sample": {
+      "country": "US",
+      "asin": "B0DR3BRJZL",
+      "startDate": "2025-07-09",
+      "endDate": "2025-07-10"
+    },
+    "parameters": [
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "startDate",
+        "type": "string",
+        "required": true,
+        "description": "开始日期（YYYY-MM-DD）",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      {
+        "name": "endDate",
+        "type": "string",
+        "required": true,
+        "description": "结束日期（YYYY-MM-DD）",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家"
+      },
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN"
+      },
+      {
+        "name": "trends",
+        "type": "array",
+        "required": true,
+        "description": "趋势",
+        "children": [
+          {
+            "name": "date",
+            "type": "string",
+            "required": true,
+            "description": "趋势开始日期（YYYY-MM-DD格式）",
+            "format": "date",
+            "pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.\\d+)?([-+])([01][0-9]|2[0-3]):([0-5][0-9])$"
+          },
+          {
+            "name": "previous",
+            "type": "object",
+            "required": true,
+            "description": "变化前信息",
+            "children": [
+              {
+                "name": "title",
+                "type": "string",
+                "required": true,
+                "description": "标题"
+              },
+              {
+                "name": "image",
+                "type": "object",
+                "required": true,
+                "description": "主图信息",
+                "children": [
+                  {
+                    "name": "url",
+                    "type": "string",
+                    "required": true,
+                    "description": "主图url"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "current",
+            "type": "object",
+            "required": true,
+            "description": "变化前信息",
+            "children": [
+              {
+                "name": "title",
+                "type": "string",
+                "required": true,
+                "description": "标题"
+              },
+              {
+                "name": "image",
+                "type": "object",
+                "required": true,
+                "description": "主图信息",
+                "children": [
+                  {
+                    "name": "url",
+                    "type": "string",
+                    "required": true,
+                    "description": "主图url"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "asin-advertising-change-daily",
+    "name": "广告活动日变动",
+    "group": "商品与 ASIN",
+    "method": "POST",
+    "path": "/v1/asins/advertisingChange/trends/daily",
+    "description": "查询每天新观测到的广告活动 ID 与广告类型。",
+    "docs": "https://openapi-doc.xydc.com/326115660e0",
+    "credits": "每 10 天 1 Credit，向上取整",
+    "sample": {
+      "country": "US",
+      "asin": "B0DR3BRJZL",
+      "startDate": "2025-04-27",
+      "endDate": "2025-04-29"
+    },
+    "parameters": [
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "startDate",
+        "type": "string",
+        "required": true,
+        "description": "开始日期（YYYY-MM-DD）",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      {
+        "name": "endDate",
+        "type": "string",
+        "required": true,
+        "description": "结束日期（YYYY-MM-DD）",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "trends",
+        "type": "array",
+        "required": true,
+        "description": "趋势",
+        "children": [
+          {
+            "name": "date",
+            "type": "string",
+            "required": true,
+            "description": "趋势开始日期（YYYY-MM-DD格式）",
+            "format": "date",
+            "pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.\\d+)?([-+])([01][0-9]|2[0-3]):([0-5][0-9])$"
+          },
+          {
+            "name": "added",
+            "type": "array",
+            "required": true,
+            "description": "新增广告活动",
+            "children": [
+              {
+                "name": "campaignId",
+                "type": "string",
+                "required": true,
+                "description": "广告活动id"
+              },
+              {
+                "name": "campaignName",
+                "type": "string",
+                "required": true,
+                "description": "广告活动名"
+              },
+              {
+                "name": "campaignType",
+                "type": "string",
+                "required": true,
+                "description": "广告活动类型",
+                "enum": [
+                  "sp",
+                  "sb",
+                  "sbv"
+                ]
+              }
+            ],
+            "items": {
+              "name": "item",
+              "type": "object",
+              "required": false,
+              "description": ""
+            }
+          },
+          {
+            "name": "removed",
+            "type": "array",
+            "required": true,
+            "description": "停止广告活动",
+            "children": [
+              {
+                "name": "campaignId",
+                "type": "string",
+                "required": true,
+                "description": "广告活动id"
+              },
+              {
+                "name": "campaignName",
+                "type": "string",
+                "required": true,
+                "description": "广告活动名"
+              },
+              {
+                "name": "campaignType",
+                "type": "string",
+                "required": true,
+                "description": "广告活动类型",
+                "enum": [
+                  "sp",
+                  "sb",
+                  "sbv"
+                ]
+              }
+            ],
+            "items": {
+              "name": "item",
+              "type": "object",
+              "required": false,
+              "description": ""
+            }
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "asin-traffic-daily",
+    "name": "流量日趋势",
+    "group": "商品与 ASIN",
+    "method": "POST",
+    "path": "/v1/asins/traffic/trend/daily",
+    "description": "逐日查看自然、广告和 OR、SP、SB、SBV、AC、OOR、SOR 各展示位流量。",
+    "docs": "https://openapi-doc.xydc.com/534361468e0",
+    "credits": "每 10 天 1 Credit，向上取整",
+    "sample": {
+      "asin": "B09XS7JWHH",
+      "country": "US",
+      "startDate": "2025-06-01",
+      "endDate": "2025-06-06"
+    },
+    "parameters": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "startDate",
+        "type": "string",
+        "required": true,
+        "description": "开始日期（YYYY-MM-DD）",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      {
+        "name": "endDate",
+        "type": "string",
+        "required": true,
+        "description": "结束日期（YYYY-MM-DD）",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "trends",
+        "type": "array",
+        "required": true,
+        "description": "流量趋势",
+        "children": [
+          {
+            "name": "date",
+            "type": "string",
+            "required": true,
+            "description": "趋势开始日期（YYYY-MM-DD格式）",
+            "format": "date",
+            "pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.\\d+)?([-+])([01][0-9]|2[0-3]):([0-5][0-9])$"
+          },
+          {
+            "name": "summaryTraffic",
+            "type": "object",
+            "required": true,
+            "description": "自然-广告流量",
+            "children": [
+              {
+                "name": "organic",
+                "type": "integer",
+                "required": true,
+                "description": "自然"
+              },
+              {
+                "name": "advertising",
+                "type": "integer",
+                "required": true,
+                "description": "广告"
+              }
+            ]
+          },
+          {
+            "name": "positionTraffic",
+            "type": "object",
+            "required": true,
+            "description": "各展示位流量",
+            "children": [
+              {
+                "name": "or",
+                "type": "integer",
+                "required": true,
+                "description": "自然排名"
+              },
+              {
+                "name": "sp",
+                "type": "integer",
+                "required": true,
+                "description": "SP广告"
+              },
+              {
+                "name": "sb",
+                "type": "integer",
+                "required": true,
+                "description": "SB广告"
+              },
+              {
+                "name": "sbv",
+                "type": "integer",
+                "required": true,
+                "description": "SBV广告"
+              },
+              {
+                "name": "oor",
+                "type": "integer",
+                "required": true,
+                "description": "其他自然推荐位"
+              },
+              {
+                "name": "sor",
+                "type": "integer",
+                "required": true,
+                "description": "其他广告推荐位"
+              },
+              {
+                "name": "ac",
+                "type": "integer",
+                "required": true,
+                "description": "Amazon's Choice"
+              }
+            ]
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "asin-traffic-weekly",
+    "name": "流量周趋势",
+    "group": "商品与 ASIN",
+    "method": "POST",
+    "path": "/v1/asins/traffic/trend/weekly",
+    "description": "按自然周查看自然、广告及各展示位流量。",
+    "docs": "https://openapi-doc.xydc.com/534361471e0",
+    "credits": "每 4 周 1 Credit，向上取整",
+    "sample": {
+      "asin": "B09XS7JWHH",
+      "country": "US",
+      "startWeek": {
+        "startDate": "2025-05-26",
+        "endDate": "2025-06-01"
+      },
+      "endWeek": {
+        "startDate": "2025-06-30",
+        "endDate": "2025-07-06"
+      }
+    },
+    "parameters": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "startWeek",
+        "type": "object",
+        "required": true,
+        "description": "以7天为一个周期",
+        "children": [
+          {
+            "name": "startDate",
+            "type": "string",
+            "required": true,
+            "description": "开始日期（YYYY-MM-DD）",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          {
+            "name": "endDate",
+            "type": "string",
+            "required": true,
+            "description": "结束日期（YYYY-MM-DD）",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        ]
+      },
+      {
+        "name": "endWeek",
+        "type": "object",
+        "required": true,
+        "description": "以7天为一个周期",
+        "children": [
+          {
+            "name": "startDate",
+            "type": "string",
+            "required": true,
+            "description": "开始日期（YYYY-MM-DD）",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          {
+            "name": "endDate",
+            "type": "string",
+            "required": true,
+            "description": "结束日期（YYYY-MM-DD）",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        ]
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "trends",
+        "type": "array",
+        "required": true,
+        "description": "",
+        "children": [
+          {
+            "name": "dateRange",
+            "type": "object",
+            "required": true,
+            "description": "以7天为一个周期",
+            "children": [
+              {
+                "name": "startDate",
+                "type": "string",
+                "required": true,
+                "description": "日期 YYYY-MM-DD格式",
+                "format": "date",
+                "pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.\\d+)?([-+])([01][0-9]|2[0-3]):([0-5][0-9])$"
+              },
+              {
+                "name": "endDate",
+                "type": "string",
+                "required": true,
+                "description": "日期 YYYY-MM-DD格式",
+                "format": "date",
+                "pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.\\d+)?([-+])([01][0-9]|2[0-3]):([0-5][0-9])$"
+              }
+            ]
+          },
+          {
+            "name": "summaryTraffic",
+            "type": "object",
+            "required": true,
+            "description": "自然-广告流量",
+            "children": [
+              {
+                "name": "organic",
+                "type": "integer",
+                "required": true,
+                "description": "自然"
+              },
+              {
+                "name": "advertising",
+                "type": "integer",
+                "required": true,
+                "description": "广告"
+              }
+            ]
+          },
+          {
+            "name": "positionTraffic",
+            "type": "object",
+            "required": true,
+            "description": "各展示位流量",
+            "children": [
+              {
+                "name": "or",
+                "type": "integer",
+                "required": true,
+                "description": "自然排名"
+              },
+              {
+                "name": "sp",
+                "type": "integer",
+                "required": true,
+                "description": "SP广告"
+              },
+              {
+                "name": "sb",
+                "type": "integer",
+                "required": true,
+                "description": "SB广告"
+              },
+              {
+                "name": "sbv",
+                "type": "integer",
+                "required": true,
+                "description": "SBV广告"
+              },
+              {
+                "name": "oor",
+                "type": "integer",
+                "required": true,
+                "description": "其他自然推荐位"
+              },
+              {
+                "name": "sor",
+                "type": "integer",
+                "required": true,
+                "description": "其他广告推荐位"
+              },
+              {
+                "name": "ac",
+                "type": "integer",
+                "required": true,
+                "description": "Amazon's Choice"
+              }
+            ]
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "asin-traffic-monthly",
+    "name": "流量月趋势",
+    "group": "商品与 ASIN",
+    "method": "POST",
+    "path": "/v1/asins/traffic/trend/monthly",
+    "description": "按自然月查看自然、广告及各展示位流量。",
+    "docs": "https://openapi-doc.xydc.com/534361472e0",
+    "credits": "每月 1 Credit",
+    "sample": {
+      "asin": "B09XS7JWHH",
+      "country": "US",
+      "startMonth": "2025-05",
+      "endMonth": "2025-06"
+    },
+    "parameters": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": ""
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": ""
+      },
+      {
+        "name": "startMonth",
+        "type": "string",
+        "required": true,
+        "description": "开始月份（YYYY-MM）",
+        "format": "month",
+        "pattern": "^\\d{4}-\\d{2}$"
+      },
+      {
+        "name": "endMonth",
+        "type": "string",
+        "required": true,
+        "description": "结束月份（YYYY-MM）",
+        "format": "month",
+        "pattern": "^\\d{4}-\\d{2}$"
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "trends",
+        "type": "array",
+        "required": true,
+        "description": "",
+        "children": [
+          {
+            "name": "date",
+            "type": "string",
+            "required": true,
+            "description": "月份日期 YYYY-MM",
+            "format": "date",
+            "pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])$"
+          },
+          {
+            "name": "summaryTraffic",
+            "type": "object",
+            "required": true,
+            "description": "自然-广告流量",
+            "children": [
+              {
+                "name": "organic",
+                "type": "integer",
+                "required": true,
+                "description": "自然"
+              },
+              {
+                "name": "advertising",
+                "type": "integer",
+                "required": true,
+                "description": "广告"
+              }
+            ]
+          },
+          {
+            "name": "positionTraffic",
+            "type": "object",
+            "required": true,
+            "description": "各展示位流量",
+            "children": [
+              {
+                "name": "or",
+                "type": "integer",
+                "required": true,
+                "description": "自然排名"
+              },
+              {
+                "name": "sp",
+                "type": "integer",
+                "required": true,
+                "description": "SP广告"
+              },
+              {
+                "name": "sb",
+                "type": "integer",
+                "required": true,
+                "description": "SB广告"
+              },
+              {
+                "name": "sbv",
+                "type": "integer",
+                "required": true,
+                "description": "SBV广告"
+              },
+              {
+                "name": "oor",
+                "type": "integer",
+                "required": true,
+                "description": "其他自然推荐位"
+              },
+              {
+                "name": "sor",
+                "type": "integer",
+                "required": true,
+                "description": "其他广告推荐位"
+              },
+              {
+                "name": "ac",
+                "type": "integer",
+                "required": true,
+                "description": "Amazon's Choice"
+              }
+            ]
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "asin-keywords-period",
+    "name": "近 7 天反查关键词",
+    "group": "商品与 ASIN",
+    "method": "POST",
+    "path": "/v1/asins/research/list/period",
+    "description": "按 ASIN 反查当前近 7 天关键词、流量、获得率及展示位置。每页最多 10,000 条。",
+    "docs": "https://openapi-doc.xydc.com/331502595e0",
+    "credits": "每返回 20 个关键词 1 Credit，向上取整",
+    "sample": {
+      "asin": "B09XS7JWHH",
+      "country": "US",
+      "page": 1,
+      "pageSize": 20,
+      "period": "last7days",
+      "sort": {
+        "field": "advertisingTraffic",
+        "order": "desc"
+      }
+    },
+    "parameters": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "page",
+        "type": "integer",
+        "required": true,
+        "description": "页码",
+        "minimum": 1
+      },
+      {
+        "name": "pageSize",
+        "type": "integer",
+        "required": true,
+        "description": "每页条数",
+        "minimum": 1,
+        "maximum": 10000
+      },
+      {
+        "name": "period",
+        "type": "string",
+        "required": true,
+        "description": "最近周期类型",
+        "enum": [
+          "last7days"
+        ]
+      },
+      {
+        "name": "sort",
+        "type": "object",
+        "required": false,
+        "description": "排序（默认按流量降序排序）",
+        "children": [
+          {
+            "name": "field",
+            "type": "string",
+            "required": true,
+            "description": "排序字段",
+            "enum": [
+              "traffic",
+              "organicTraffic",
+              "advertisingTraffic",
+              "trafficAcquisitionRate",
+              "organicTrafficAcquisitionRate",
+              "advertisingTrafficAcquisitionRate",
+              "orRank",
+              "spRank"
+            ]
+          },
+          {
+            "name": "order",
+            "type": "string",
+            "required": true,
+            "description": "排序方向",
+            "enum": [
+              "asc",
+              "desc"
+            ]
+          }
+        ]
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "list",
+        "type": "array",
+        "required": true,
+        "description": "数据列表",
+        "children": [
+          {
+            "name": "country",
+            "type": "string",
+            "required": true,
+            "description": "国家"
+          },
+          {
+            "name": "searchTerm",
+            "type": "string",
+            "required": true,
+            "description": "关键词"
+          },
+          {
+            "name": "ranks",
+            "type": "array",
+            "required": true,
+            "description": "展示位数据",
+            "children": [
+              {
+                "name": "position",
+                "type": "string",
+                "required": true,
+                "description": "展示位",
+                "enum": [
+                  "or",
+                  "sp",
+                  "ac",
+                  "sb",
+                  "sbv",
+                  "oor",
+                  "sor"
+                ]
+              },
+              {
+                "name": "totalRank",
+                "type": "integer",
+                "required": false,
+                "description": "总排名"
+              },
+              {
+                "name": "page",
+                "type": "integer",
+                "required": true,
+                "description": "页码"
+              },
+              {
+                "name": "pageRank",
+                "type": "integer",
+                "required": false,
+                "description": "页内排名"
+              },
+              {
+                "name": "rankTime",
+                "type": "string",
+                "required": true,
+                "description": "排名时间（ISO 8601标准）"
+              }
+            ],
+            "items": {
+              "name": "item",
+              "type": "object",
+              "required": false,
+              "description": "每个位置排名"
+            }
+          },
+          {
+            "name": "trafficSummary",
+            "type": "object",
+            "required": true,
+            "description": "流量数据",
+            "children": [
+              {
+                "name": "traffic",
+                "type": "object",
+                "required": true,
+                "description": "流量",
+                "children": [
+                  {
+                    "name": "total",
+                    "type": "integer",
+                    "required": true,
+                    "description": "总流量"
+                  },
+                  {
+                    "name": "organic",
+                    "type": "integer",
+                    "required": true,
+                    "description": "自然流量"
+                  },
+                  {
+                    "name": "advertising",
+                    "type": "integer",
+                    "required": true,
+                    "description": "广告流量"
+                  },
+                  {
+                    "name": "totalGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "总流量增长率（环比）"
+                  },
+                  {
+                    "name": "organicGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "自然流量增长率（环比）"
+                  },
+                  {
+                    "name": "advertisingGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "广告流量增长率（环比）"
+                  }
+                ]
+              },
+              {
+                "name": "trafficAcquisitionRate",
+                "type": "object",
+                "required": true,
+                "description": "流量获得率数据",
+                "children": [
+                  {
+                    "name": "total",
+                    "type": "string",
+                    "required": true,
+                    "description": "总流量获得率"
+                  },
+                  {
+                    "name": "organic",
+                    "type": "string",
+                    "required": true,
+                    "description": "自然流量获得率"
+                  },
+                  {
+                    "name": "advertising",
+                    "type": "string",
+                    "required": true,
+                    "description": "广告流量获得率"
+                  },
+                  {
+                    "name": "totalGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "总流量获得率增长率（环比）"
+                  },
+                  {
+                    "name": "organicGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "自然流量获得率增长率（环比）"
+                  },
+                  {
+                    "name": "advertisingGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "广告流量获得率增长率（环比）"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": "asin在每个词下的数据和词信息"
+        }
+      },
+      {
+        "name": "total",
+        "type": "integer",
+        "required": true,
+        "description": "总条数（1个关键词为1条）"
+      }
+    ]
+  },
+  {
+    "id": "asin-keywords-monthly",
+    "name": "月度反查关键词",
+    "group": "商品与 ASIN",
+    "method": "POST",
+    "path": "/v1/asins/research/list/monthly",
+    "description": "按 ASIN 查询指定月份的关键词及流量。每页最多 10,000 条，查询范围最长一年。",
+    "docs": "https://openapi-doc.xydc.com/331594504e0",
+    "credits": "每返回 20 个关键词 1 Credit，向上取整",
+    "sample": {
+      "asin": "B0DR3BRJZL",
+      "country": "US",
+      "page": 1,
+      "pageSize": 10,
+      "startMonth": "2025-06",
+      "endMonth": "2025-06",
+      "sort": {
+        "field": "traffic",
+        "order": "desc"
+      }
+    },
+    "parameters": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "page",
+        "type": "integer",
+        "required": true,
+        "description": "页码",
+        "minimum": 1
+      },
+      {
+        "name": "pageSize",
+        "type": "integer",
+        "required": true,
+        "description": "每页条数",
+        "minimum": 1,
+        "maximum": 10000
+      },
+      {
+        "name": "startMonth",
+        "type": "string",
+        "required": true,
+        "description": "开始月份（YYYY-MM）",
+        "format": "month",
+        "pattern": "^\\d{4}-\\d{2}$"
+      },
+      {
+        "name": "endMonth",
+        "type": "string",
+        "required": true,
+        "description": "结束月份（YYYY-MM）",
+        "format": "month",
+        "pattern": "^\\d{4}-\\d{2}$"
+      },
+      {
+        "name": "sort",
+        "type": "object",
+        "required": false,
+        "description": "排序（默认按流量降序排序）",
+        "children": [
+          {
+            "name": "field",
+            "type": "string",
+            "required": true,
+            "description": "排序字段",
+            "enum": [
+              "traffic",
+              "organicTraffic",
+              "advertisingTraffic",
+              "trafficAcquisitionRate",
+              "organicTrafficAcquisitionRate",
+              "advertisingTrafficAcquisitionRate",
+              "orRank",
+              "spRank"
+            ]
+          },
+          {
+            "name": "order",
+            "type": "string",
+            "required": true,
+            "description": "排序方向",
+            "enum": [
+              "asc",
+              "desc"
+            ]
+          }
+        ]
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "list",
+        "type": "array",
+        "required": true,
+        "description": "数据列表",
+        "children": [
+          {
+            "name": "country",
+            "type": "string",
+            "required": true,
+            "description": "国家"
+          },
+          {
+            "name": "searchTerm",
+            "type": "string",
+            "required": true,
+            "description": "关键词"
+          },
+          {
+            "name": "ranks",
+            "type": "array",
+            "required": true,
+            "description": "展示位数据",
+            "children": [
+              {
+                "name": "position",
+                "type": "string",
+                "required": true,
+                "description": "展示位",
+                "enum": [
+                  "or",
+                  "sp",
+                  "ac",
+                  "sb",
+                  "sbv",
+                  "oor",
+                  "sor"
+                ]
+              },
+              {
+                "name": "totalRank",
+                "type": "integer",
+                "required": false,
+                "description": "总排名"
+              },
+              {
+                "name": "page",
+                "type": "integer",
+                "required": true,
+                "description": "页码"
+              },
+              {
+                "name": "pageRank",
+                "type": "integer",
+                "required": false,
+                "description": "页内排名"
+              },
+              {
+                "name": "rankTime",
+                "type": "string",
+                "required": true,
+                "description": "排名时间（ISO 8601标准）"
+              }
+            ],
+            "items": {
+              "name": "item",
+              "type": "object",
+              "required": false,
+              "description": "展示位数据"
+            }
+          },
+          {
+            "name": "trafficSummary",
+            "type": "object",
+            "required": true,
+            "description": "流量数据",
+            "children": [
+              {
+                "name": "traffic",
+                "type": "object",
+                "required": true,
+                "description": "流量",
+                "children": [
+                  {
+                    "name": "total",
+                    "type": "integer",
+                    "required": true,
+                    "description": "总流量"
+                  },
+                  {
+                    "name": "organic",
+                    "type": "integer",
+                    "required": true,
+                    "description": "自然流量"
+                  },
+                  {
+                    "name": "advertising",
+                    "type": "integer",
+                    "required": true,
+                    "description": "广告流量"
+                  }
+                ]
+              },
+              {
+                "name": "trafficAcquisitionRate",
+                "type": "object",
+                "required": true,
+                "description": "流量获得率",
+                "children": [
+                  {
+                    "name": "total",
+                    "type": "string",
+                    "required": true,
+                    "description": "总流量获得率"
+                  },
+                  {
+                    "name": "organic",
+                    "type": "string",
+                    "required": true,
+                    "description": "自然流量获得率"
+                  },
+                  {
+                    "name": "advertising",
+                    "type": "string",
+                    "required": true,
+                    "description": "广告流量获得率"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": "asin在每个词下的数据和词信息"
+        }
+      },
+      {
+        "name": "total",
+        "type": "integer",
+        "required": true,
+        "description": "总条数（1个关键词为1条）"
+      }
+    ]
+  },
+  {
+    "id": "asin-variations",
+    "name": "父子变体关系",
+    "group": "商品与 ASIN",
+    "method": "POST",
+    "path": "/v1/asins/variations",
+    "description": "查询 ASIN 的父体、子体、变体属性及更新时间。",
+    "docs": "https://openapi-doc.xydc.com/370838212e0",
+    "credits": "每次 5 Credits",
+    "sample": {
+      "asin": "B0B2RM68G2",
+      "country": "AU"
+    },
+    "parameters": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "parentAsin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "childAsins",
+        "type": "array",
+        "required": true,
+        "description": "子ASIN列表",
+        "items": {
+          "name": "item",
+          "type": "string",
+          "required": false,
+          "description": "ASIN",
+          "minLength": 10,
+          "maxLength": 10
+        }
+      },
+      {
+        "name": "lastUpdatedTime",
+        "type": "string",
+        "required": true,
+        "description": "最后更新时间"
+      }
+    ]
+  },
+  {
+    "id": "keyword-info",
+    "name": "关键词市场指标",
+    "group": "关键词",
+    "method": "POST",
+    "path": "/v1/searchTerms/info",
+    "description": "批量查询关键词周搜索量、ABA 排名、CPC、竞争难度、转换与滚动率等指标。",
+    "docs": "https://openapi-doc.xydc.com/333379279e0",
+    "credits": "每 10 个关键词 1 Credit，向上取整",
+    "sample": {
+      "country": "US",
+      "searchTerms": [
+        "usb c cable",
+        "usb"
+      ],
+      "sort": {
+        "field": "weeklySearchVolume",
+        "order": "desc"
+      }
+    },
+    "parameters": [
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "searchTerms",
+        "type": "array",
+        "required": true,
+        "description": "关键词列表",
+        "items": {
+          "name": "item",
+          "type": "string",
+          "required": false,
+          "description": "关键词"
+        }
+      },
+      {
+        "name": "sort",
+        "type": "object",
+        "required": true,
+        "description": "",
+        "children": [
+          {
+            "name": "field",
+            "type": "string",
+            "required": true,
+            "description": "排序字段",
+            "enum": [
+              "clickConversionRate",
+              "searchTermCompetitiveDifficulty",
+              "organicRotation",
+              "searchFrequencyRank",
+              "weeklySearchVolume"
+            ]
+          },
+          {
+            "name": "order",
+            "type": "string",
+            "required": true,
+            "description": "排序方向",
+            "enum": [
+              "asc",
+              "desc"
+            ]
+          }
+        ]
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "list",
+        "type": "array",
+        "required": true,
+        "description": "数据列表",
+        "children": [
+          {
+            "name": "searchTerm",
+            "type": "string",
+            "required": true,
+            "description": "关键词"
+          },
+          {
+            "name": "clickConversionRate",
+            "type": "string",
+            "required": true,
+            "description": "点击转化率(均值)",
+            "nullable": true
+          },
+          {
+            "name": "competitiveDifficulty",
+            "type": "integer",
+            "required": true,
+            "description": "竞争难度",
+            "nullable": true
+          },
+          {
+            "name": "abaReport",
+            "type": "object",
+            "required": true,
+            "description": "ABA报告",
+            "nullable": true,
+            "children": [
+              {
+                "name": "reportFromDate",
+                "type": "string",
+                "required": true,
+                "description": "周报告开始日-周日（YYYY-MM-DD格式）"
+              },
+              {
+                "name": "reportToDate",
+                "type": "string",
+                "required": true,
+                "description": "周报告结束日-周六（YYYY-MM-DD格式）"
+              },
+              {
+                "name": "searchFrequencyRank",
+                "type": "integer",
+                "required": true,
+                "description": "关键词排名"
+              },
+              {
+                "name": "weeklySearchVolume",
+                "type": "integer",
+                "required": true,
+                "description": "周搜索量"
+              },
+              {
+                "name": "topAsins",
+                "type": "array",
+                "required": true,
+                "description": "Top3Asins",
+                "children": [
+                  {
+                    "name": "asin",
+                    "type": "string",
+                    "required": true,
+                    "description": "ASIN"
+                  },
+                  {
+                    "name": "clickShare",
+                    "type": "string",
+                    "required": true,
+                    "description": "点击份额"
+                  },
+                  {
+                    "name": "conversionShare",
+                    "type": "string",
+                    "required": true,
+                    "description": "转化份额"
+                  }
+                ],
+                "items": {
+                  "name": "item",
+                  "type": "object",
+                  "required": false,
+                  "description": "每个asin数据"
+                }
+              }
+            ]
+          },
+          {
+            "name": "organicRotation",
+            "type": "string",
+            "required": true,
+            "description": "自然滚动率"
+          },
+          {
+            "name": "costPerClick",
+            "type": "object",
+            "required": true,
+            "description": "建议竞价",
+            "nullable": true,
+            "children": [
+              {
+                "name": "value",
+                "type": "string",
+                "required": true,
+                "description": "建议竞价"
+              },
+              {
+                "name": "minSuggestedBid",
+                "type": "string",
+                "required": true,
+                "description": "最小建议竞价"
+              },
+              {
+                "name": "maxSuggestedBid",
+                "type": "string",
+                "required": true,
+                "description": "最大建议竞价"
+              }
+            ]
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      },
+      {
+        "name": "total",
+        "type": "integer",
+        "required": true,
+        "description": "总条数（1个关键词为1条）"
+      }
+    ]
+  },
+  {
+    "id": "keyword-aba-weekly",
+    "name": "关键词 ABA 周趋势",
+    "group": "关键词",
+    "method": "POST",
+    "path": "/v1/searchTerms/abaReport/trends/weekly",
+    "description": "查看 ABA 报告排名、周搜索量与头部 ASIN 的历史点击、转化份额。",
+    "docs": "https://openapi-doc.xydc.com/333362889e0",
+    "credits": "关键词数 × 周数，每 20 组 1 Credit，向上取整",
+    "sample": {
+      "country": "US",
+      "searchTerms": [
+        "sony"
+      ],
+      "startWeek": {
+        "startDate": "2025-07-06",
+        "endDate": "2025-07-12"
+      },
+      "endWeek": {
+        "startDate": "2025-07-13",
+        "endDate": "2025-07-19"
+      }
+    },
+    "parameters": [
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "searchTerms",
+        "type": "array",
+        "required": true,
+        "description": "关键词列表",
+        "items": {
+          "name": "item",
+          "type": "string",
+          "required": false,
+          "description": "关键词"
+        }
+      },
+      {
+        "name": "startWeek",
+        "type": "object",
+        "required": true,
+        "description": "趋势开始周（周日到周一）",
+        "children": [
+          {
+            "name": "startDate",
+            "type": "string",
+            "required": true,
+            "description": "开始日期（YYYY-MM-DD）",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          {
+            "name": "endDate",
+            "type": "string",
+            "required": true,
+            "description": "结束日期（YYYY-MM-DD）",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        ]
+      },
+      {
+        "name": "endWeek",
+        "type": "object",
+        "required": true,
+        "description": "趋势开始周（周日到周一）",
+        "children": [
+          {
+            "name": "startDate",
+            "type": "string",
+            "required": true,
+            "description": "开始日期（YYYY-MM-DD）",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          {
+            "name": "endDate",
+            "type": "string",
+            "required": true,
+            "description": "结束日期（YYYY-MM-DD）",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        ]
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "entities",
+        "type": "array",
+        "required": true,
+        "description": "",
+        "children": [
+          {
+            "name": "country",
+            "type": "object",
+            "required": true,
+            "description": "国家"
+          },
+          {
+            "name": "searchTerm",
+            "type": "string",
+            "required": true,
+            "description": "关键词"
+          },
+          {
+            "name": "trends",
+            "type": "array",
+            "required": true,
+            "description": "ABA数据趋势",
+            "children": [
+              {
+                "name": "reportFromDate",
+                "type": "string",
+                "required": true,
+                "description": "日期 YYYY-MM-DD格式",
+                "format": "date",
+                "pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.\\d+)?([-+])([01][0-9]|2[0-3]):([0-5][0-9])$"
+              },
+              {
+                "name": "reportToDate",
+                "type": "string",
+                "required": true,
+                "description": "日期 YYYY-MM-DD格式",
+                "format": "date",
+                "pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.\\d+)?([-+])([01][0-9]|2[0-3]):([0-5][0-9])$"
+              },
+              {
+                "name": "searchFrequencyRank",
+                "type": "integer",
+                "required": true,
+                "description": "关键词排名"
+              },
+              {
+                "name": "weeklySearchVolume",
+                "type": "integer",
+                "required": true,
+                "description": "周搜索量"
+              },
+              {
+                "name": "searchTermCompetitiveDifficulty",
+                "type": "integer",
+                "required": true,
+                "description": "竞争难度",
+                "format": "int32",
+                "nullable": true
+              },
+              {
+                "name": "organicRotationRate",
+                "type": "string",
+                "required": true,
+                "description": "自然滚动率",
+                "nullable": true
+              },
+              {
+                "name": "adjustedClickConversionRate",
+                "type": "string",
+                "required": true,
+                "description": "点击转化率(均值)",
+                "nullable": true
+              },
+              {
+                "name": "topAsins",
+                "type": "array",
+                "required": true,
+                "description": "Top3Asins",
+                "children": [
+                  {
+                    "name": "asin",
+                    "type": "string",
+                    "required": true,
+                    "description": "ASIN",
+                    "minLength": 10,
+                    "maxLength": 10
+                  },
+                  {
+                    "name": "clickShare",
+                    "type": "string",
+                    "required": true,
+                    "description": "点击份额"
+                  },
+                  {
+                    "name": "conversionShare",
+                    "type": "string",
+                    "required": true,
+                    "description": "转化份额"
+                  }
+                ],
+                "items": {
+                  "name": "item",
+                  "type": "object",
+                  "required": false,
+                  "description": ""
+                }
+              },
+              {
+                "name": "cpc",
+                "type": "object",
+                "required": true,
+                "description": "CPC（每次点击成本）",
+                "children": [
+                  {
+                    "name": "value",
+                    "type": "string",
+                    "required": true,
+                    "description": "CPC 值；无数据时为 null。",
+                    "nullable": true
+                  },
+                  {
+                    "name": "min",
+                    "type": "string",
+                    "required": true,
+                    "description": "最低建议出价；无数据时为 null。",
+                    "nullable": true
+                  },
+                  {
+                    "name": "max",
+                    "type": "string",
+                    "required": true,
+                    "description": "最高建议出价；无数据时为 null。",
+                    "nullable": true
+                  }
+                ]
+              }
+            ],
+            "items": {
+              "name": "item",
+              "type": "object",
+              "required": false,
+              "description": ""
+            }
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "keyword-asins-period",
+    "name": "近 7 天关键词竞争 ASIN",
+    "group": "关键词",
+    "method": "POST",
+    "path": "/v1/searchTerms/analysis/list/period",
+    "description": "按词查询近 7 天竞争 ASIN 及流量、排名与占比。每页最多 10,000 条。",
+    "docs": "https://openapi-doc.xydc.com/451262166e0",
+    "credits": "每返回 20 个 ASIN 1 Credit，向上取整",
+    "sample": {
+      "searchTerm": "usb c cable",
+      "country": "US",
+      "page": 1,
+      "pageSize": 20,
+      "sort": {
+        "field": "traffic",
+        "order": "desc"
+      },
+      "period": "last7days"
+    },
+    "parameters": [
+      {
+        "name": "searchTerm",
+        "type": "string",
+        "required": true,
+        "description": "搜索词"
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "page",
+        "type": "integer",
+        "required": true,
+        "description": "页码",
+        "minimum": 1
+      },
+      {
+        "name": "pageSize",
+        "type": "integer",
+        "required": true,
+        "description": "每页条数",
+        "minimum": 1,
+        "maximum": 10000
+      },
+      {
+        "name": "period",
+        "type": "string",
+        "required": true,
+        "description": "最近周期类型",
+        "enum": [
+          "last7days"
+        ]
+      },
+      {
+        "name": "sort",
+        "type": "object",
+        "required": true,
+        "description": "排序规则",
+        "children": [
+          {
+            "name": "field",
+            "type": "string",
+            "required": true,
+            "description": "排序字段",
+            "enum": [
+              "traffic",
+              "organicTraffic",
+              "advertisingTraffic",
+              "trafficAcquisitionRate",
+              "organicTrafficAcquisitionRate",
+              "advertisingTrafficAcquisitionRate",
+              "orRank",
+              "spRank",
+              "trafficRatio"
+            ]
+          },
+          {
+            "name": "order",
+            "type": "string",
+            "required": true,
+            "description": "排序方向",
+            "enum": [
+              "asc",
+              "desc"
+            ]
+          }
+        ]
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "list",
+        "type": "array",
+        "required": true,
+        "description": "数据列表",
+        "children": [
+          {
+            "name": "country",
+            "type": "string",
+            "required": true,
+            "description": "国家",
+            "enum": [
+              "US",
+              "CA",
+              "MX",
+              "BR",
+              "UK",
+              "DE",
+              "ES",
+              "IT",
+              "FR",
+              "JP",
+              "AU",
+              "SA",
+              "AE"
+            ],
+            "minLength": 2,
+            "maxLength": 2
+          },
+          {
+            "name": "asin",
+            "type": "string",
+            "required": true,
+            "description": "ASIN",
+            "minLength": 10,
+            "maxLength": 10
+          },
+          {
+            "name": "ranks",
+            "type": "array",
+            "required": true,
+            "description": "排名数据",
+            "children": [
+              {
+                "name": "position",
+                "type": "string",
+                "required": true,
+                "description": "展示位",
+                "enum": [
+                  "or",
+                  "sp",
+                  "ac",
+                  "sb",
+                  "sbv",
+                  "oor",
+                  "sor"
+                ]
+              },
+              {
+                "name": "totalRank",
+                "type": "integer",
+                "required": false,
+                "description": "总排名"
+              },
+              {
+                "name": "page",
+                "type": "integer",
+                "required": true,
+                "description": "页码"
+              },
+              {
+                "name": "pageRank",
+                "type": "integer",
+                "required": false,
+                "description": "页内排名"
+              },
+              {
+                "name": "rankTime",
+                "type": "string",
+                "required": true,
+                "description": "排名时间（ISO 8601标准）"
+              }
+            ],
+            "items": {
+              "name": "item",
+              "type": "object",
+              "required": false,
+              "description": "单个排名记录"
+            }
+          },
+          {
+            "name": "trafficSummary",
+            "type": "object",
+            "required": true,
+            "description": "流量数据",
+            "children": [
+              {
+                "name": "traffic",
+                "type": "object",
+                "required": true,
+                "description": "流量",
+                "children": [
+                  {
+                    "name": "total",
+                    "type": "integer",
+                    "required": true,
+                    "description": "总流量"
+                  },
+                  {
+                    "name": "organic",
+                    "type": "integer",
+                    "required": true,
+                    "description": "自然流量"
+                  },
+                  {
+                    "name": "advertising",
+                    "type": "integer",
+                    "required": true,
+                    "description": "广告流量"
+                  },
+                  {
+                    "name": "totalGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "总流量增长率"
+                  },
+                  {
+                    "name": "organicGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "自然流量增长率"
+                  },
+                  {
+                    "name": "advertisingGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "广告流量增长率"
+                  }
+                ]
+              },
+              {
+                "name": "trafficRatio",
+                "type": "object",
+                "required": true,
+                "description": "占词总流量比例",
+                "children": [
+                  {
+                    "name": "total",
+                    "type": "string",
+                    "required": true,
+                    "description": "总流量的比例值"
+                  },
+                  {
+                    "name": "organic",
+                    "type": "string",
+                    "required": true,
+                    "description": "自然流量的比例值"
+                  },
+                  {
+                    "name": "advertising",
+                    "type": "string",
+                    "required": true,
+                    "description": "广告流量的比例值"
+                  }
+                ]
+              },
+              {
+                "name": "trafficAcquisitionRate",
+                "type": "object",
+                "required": true,
+                "description": "流量获取率相关数据",
+                "children": [
+                  {
+                    "name": "total",
+                    "type": "string",
+                    "required": true,
+                    "description": "总流量获得率"
+                  },
+                  {
+                    "name": "organic",
+                    "type": "string",
+                    "required": true,
+                    "description": "自然流量获得率"
+                  },
+                  {
+                    "name": "advertising",
+                    "type": "string",
+                    "required": true,
+                    "description": "广告流量获得率"
+                  },
+                  {
+                    "name": "totalGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "总流量获得率增长率"
+                  },
+                  {
+                    "name": "organicGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "自然流量获得率增长率"
+                  },
+                  {
+                    "name": "advertisingGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "广告流量获得率增长率"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "asinInfo",
+            "type": "object",
+            "required": true,
+            "description": "ASIN信息",
+            "children": [
+              {
+                "name": "country",
+                "type": "string",
+                "required": true,
+                "description": "商品所在国家"
+              },
+              {
+                "name": "asin",
+                "type": "string",
+                "required": true,
+                "description": "商品ASIN"
+              },
+              {
+                "name": "amazonUrl",
+                "type": "string",
+                "required": true,
+                "description": "商品在亚马逊上的URL"
+              },
+              {
+                "name": "picUrl",
+                "type": "string",
+                "required": true,
+                "description": "商品图片的URL"
+              },
+              {
+                "name": "currency",
+                "type": "string",
+                "required": true,
+                "description": "价格货币单位"
+              },
+              {
+                "name": "price",
+                "type": "number",
+                "required": true,
+                "description": "商品价格"
+              },
+              {
+                "name": "ratings",
+                "type": "integer",
+                "required": true,
+                "description": "用户评价数量"
+              },
+              {
+                "name": "stars",
+                "type": "number",
+                "required": true,
+                "description": "商品星级评分"
+              },
+              {
+                "name": "title",
+                "type": "string",
+                "required": true,
+                "description": "商品标题"
+              }
+            ]
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": "每个asin的数据"
+        }
+      },
+      {
+        "name": "total",
+        "type": "integer",
+        "required": true,
+        "description": "总数"
+      }
+    ]
+  },
+  {
+    "id": "keyword-asins-monthly",
+    "name": "月度关键词竞争 ASIN",
+    "group": "关键词",
+    "method": "POST",
+    "path": "/v1/searchTerms/analysis/list/monthly",
+    "description": "按词查看指定月份的竞争 ASIN 与流量表现。每页最多 10,000 条。",
+    "docs": "https://openapi-doc.xydc.com/451506681e0",
+    "credits": "每返回 20 个 ASIN 1 Credit，向上取整",
+    "sample": {
+      "searchTerm": "usb c cable",
+      "country": "US",
+      "page": 1,
+      "pageSize": 20,
+      "sort": {
+        "field": "traffic",
+        "order": "desc"
+      },
+      "startMonth": "2025-07",
+      "endMonth": "2025-07"
+    },
+    "parameters": [
+      {
+        "name": "searchTerm",
+        "type": "string",
+        "required": true,
+        "description": "搜索词"
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "page",
+        "type": "integer",
+        "required": true,
+        "description": "页码",
+        "minimum": 1
+      },
+      {
+        "name": "pageSize",
+        "type": "integer",
+        "required": true,
+        "description": "每页条数",
+        "minimum": 1,
+        "maximum": 10000
+      },
+      {
+        "name": "startMonth",
+        "type": "string",
+        "required": true,
+        "description": "开始月份（YYYY-MM）",
+        "format": "month",
+        "pattern": "^\\d{4}-\\d{2}$"
+      },
+      {
+        "name": "endMonth",
+        "type": "string",
+        "required": true,
+        "description": "结束月份（YYYY-MM）",
+        "format": "month",
+        "pattern": "^\\d{4}-\\d{2}$"
+      },
+      {
+        "name": "sort",
+        "type": "object",
+        "required": true,
+        "description": "排序规则",
+        "children": [
+          {
+            "name": "field",
+            "type": "string",
+            "required": true,
+            "description": "排序字段",
+            "enum": [
+              "traffic",
+              "organicTraffic",
+              "advertisingTraffic",
+              "trafficAcquisitionRate",
+              "organicTrafficAcquisitionRate",
+              "advertisingTrafficAcquisitionRate",
+              "orRank",
+              "spRank",
+              "trafficRatio"
+            ]
+          },
+          {
+            "name": "order",
+            "type": "string",
+            "required": true,
+            "description": "排序方向",
+            "enum": [
+              "asc",
+              "desc"
+            ]
+          }
+        ]
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "list",
+        "type": "array",
+        "required": true,
+        "description": "数据列表",
+        "children": [
+          {
+            "name": "country",
+            "type": "string",
+            "required": true,
+            "description": "国家",
+            "enum": [
+              "US",
+              "CA",
+              "MX",
+              "BR",
+              "UK",
+              "DE",
+              "ES",
+              "IT",
+              "FR",
+              "JP",
+              "AU",
+              "SA",
+              "AE"
+            ],
+            "minLength": 2,
+            "maxLength": 2
+          },
+          {
+            "name": "asin",
+            "type": "string",
+            "required": true,
+            "description": "ASIN",
+            "minLength": 10,
+            "maxLength": 10
+          },
+          {
+            "name": "ranks",
+            "type": "array",
+            "required": true,
+            "description": "排名数据",
+            "children": [
+              {
+                "name": "position",
+                "type": "string",
+                "required": true,
+                "description": "展示位",
+                "enum": [
+                  "or",
+                  "sp",
+                  "ac",
+                  "sb",
+                  "sbv",
+                  "oor",
+                  "sor"
+                ]
+              },
+              {
+                "name": "totalRank",
+                "type": "integer",
+                "required": false,
+                "description": "总排名"
+              },
+              {
+                "name": "page",
+                "type": "integer",
+                "required": true,
+                "description": "页码"
+              },
+              {
+                "name": "pageRank",
+                "type": "integer",
+                "required": false,
+                "description": "页内排名"
+              },
+              {
+                "name": "rankTime",
+                "type": "string",
+                "required": true,
+                "description": "排名时间（ISO 8601标准）"
+              }
+            ],
+            "items": {
+              "name": "item",
+              "type": "object",
+              "required": false,
+              "description": "单个排名记录"
+            }
+          },
+          {
+            "name": "trafficSummary",
+            "type": "object",
+            "required": true,
+            "description": "流量数据",
+            "children": [
+              {
+                "name": "traffic",
+                "type": "object",
+                "required": true,
+                "description": "流量",
+                "children": [
+                  {
+                    "name": "total",
+                    "type": "integer",
+                    "required": true,
+                    "description": "总流量"
+                  },
+                  {
+                    "name": "organic",
+                    "type": "integer",
+                    "required": true,
+                    "description": "自然流量"
+                  },
+                  {
+                    "name": "advertising",
+                    "type": "integer",
+                    "required": true,
+                    "description": "广告流量"
+                  },
+                  {
+                    "name": "totalGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "总流量增长率"
+                  },
+                  {
+                    "name": "organicGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "自然流量增长率"
+                  },
+                  {
+                    "name": "advertisingGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "广告流量增长率"
+                  }
+                ]
+              },
+              {
+                "name": "trafficRatio",
+                "type": "object",
+                "required": true,
+                "description": "占词总流量比例",
+                "children": [
+                  {
+                    "name": "total",
+                    "type": "string",
+                    "required": true,
+                    "description": "总流量的比例值"
+                  },
+                  {
+                    "name": "organic",
+                    "type": "string",
+                    "required": true,
+                    "description": "自然流量的比例值"
+                  },
+                  {
+                    "name": "advertising",
+                    "type": "string",
+                    "required": true,
+                    "description": "广告流量的比例值"
+                  }
+                ]
+              },
+              {
+                "name": "trafficAcquisitionRate",
+                "type": "object",
+                "required": true,
+                "description": "流量获取率相关数据",
+                "children": [
+                  {
+                    "name": "total",
+                    "type": "string",
+                    "required": true,
+                    "description": "总流量获得率"
+                  },
+                  {
+                    "name": "organic",
+                    "type": "string",
+                    "required": true,
+                    "description": "自然流量获得率"
+                  },
+                  {
+                    "name": "advertising",
+                    "type": "string",
+                    "required": true,
+                    "description": "广告流量获得率"
+                  },
+                  {
+                    "name": "totalGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "总流量获得率增长率"
+                  },
+                  {
+                    "name": "organicGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "自然流量获得率增长率"
+                  },
+                  {
+                    "name": "advertisingGrowthRate",
+                    "type": "string",
+                    "required": false,
+                    "description": "广告流量获得率增长率"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "asinInfo",
+            "type": "object",
+            "required": true,
+            "description": "ASIN信息",
+            "children": [
+              {
+                "name": "country",
+                "type": "string",
+                "required": true,
+                "description": "商品所在国家"
+              },
+              {
+                "name": "asin",
+                "type": "string",
+                "required": true,
+                "description": "商品ASIN"
+              },
+              {
+                "name": "amazonUrl",
+                "type": "string",
+                "required": true,
+                "description": "商品在亚马逊上的URL"
+              },
+              {
+                "name": "picUrl",
+                "type": "string",
+                "required": true,
+                "description": "商品图片的URL"
+              },
+              {
+                "name": "currency",
+                "type": "string",
+                "required": true,
+                "description": "价格货币单位"
+              },
+              {
+                "name": "price",
+                "type": "number",
+                "required": true,
+                "description": "商品价格"
+              },
+              {
+                "name": "ratings",
+                "type": "integer",
+                "required": true,
+                "description": "用户评价数量"
+              },
+              {
+                "name": "stars",
+                "type": "number",
+                "required": true,
+                "description": "商品星级评分"
+              },
+              {
+                "name": "title",
+                "type": "string",
+                "required": true,
+                "description": "商品标题"
+              }
+            ]
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": "每个asin的数据"
+        }
+      },
+      {
+        "name": "total",
+        "type": "integer",
+        "required": true,
+        "description": "总数"
+      }
+    ]
+  },
+  {
+    "id": "asin-keyword-traffic-daily",
+    "name": "指定词下流量日趋势",
+    "group": "ASIN × 关键词",
+    "method": "POST",
+    "path": "/v1/asinSearchTerms/traffic/trend/daily",
+    "description": "追踪一个 ASIN 在一个关键词下的每日自然、广告流量、获得率与展示位置。",
+    "docs": "https://openapi-doc.xydc.com/327911125e0",
+    "credits": "每 5 天 1 Credit，向上取整",
+    "sample": {
+      "asin": "B09XS7JWHH",
+      "country": "US",
+      "searchTerm": "sony headphones",
+      "startDate": "2025-06-01",
+      "endDate": "2025-06-06"
+    },
+    "parameters": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "searchTerm",
+        "type": "string",
+        "required": true,
+        "description": "关键词"
+      },
+      {
+        "name": "startDate",
+        "type": "string",
+        "required": true,
+        "description": "开始日期（YYYY-MM-DD）",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      {
+        "name": "endDate",
+        "type": "string",
+        "required": true,
+        "description": "结束日期（YYYY-MM-DD）",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "searchTerm",
+        "type": "string",
+        "required": true,
+        "description": "关键词"
+      },
+      {
+        "name": "trends",
+        "type": "array",
+        "required": true,
+        "description": "词流量趋势",
+        "children": [
+          {
+            "name": "date",
+            "type": "string",
+            "required": true,
+            "description": "趋势开始日期（YYYY-MM-DD格式）",
+            "format": "date",
+            "pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.\\d+)?([-+])([01][0-9]|2[0-3]):([0-5][0-9])$"
+          },
+          {
+            "name": "summaryTraffic",
+            "type": "object",
+            "required": true,
+            "description": "自然-广告流量",
+            "children": [
+              {
+                "name": "organic",
+                "type": "integer",
+                "required": true,
+                "description": "自然"
+              },
+              {
+                "name": "advertising",
+                "type": "integer",
+                "required": true,
+                "description": "广告"
+              }
+            ]
+          },
+          {
+            "name": "positionTraffic",
+            "type": "object",
+            "required": true,
+            "description": "各展示位流量",
+            "children": [
+              {
+                "name": "or",
+                "type": "integer",
+                "required": true,
+                "description": "自然排名"
+              },
+              {
+                "name": "sp",
+                "type": "integer",
+                "required": true,
+                "description": "SP广告"
+              },
+              {
+                "name": "sb",
+                "type": "integer",
+                "required": true,
+                "description": "SB广告"
+              },
+              {
+                "name": "sbv",
+                "type": "integer",
+                "required": true,
+                "description": "SBV广告"
+              },
+              {
+                "name": "oor",
+                "type": "integer",
+                "required": true,
+                "description": "其他自然推荐位"
+              },
+              {
+                "name": "sor",
+                "type": "integer",
+                "required": true,
+                "description": "其他广告推荐位"
+              }
+            ]
+          },
+          {
+            "name": "positionTrafficAcquisitionRate",
+            "type": "object",
+            "required": true,
+            "description": "各展示位流量获得率",
+            "children": [
+              {
+                "name": "or",
+                "type": "number",
+                "required": true,
+                "description": "自然排名"
+              },
+              {
+                "name": "sp",
+                "type": "number",
+                "required": true,
+                "description": "SP广告"
+              },
+              {
+                "name": "sb",
+                "type": "number",
+                "required": true,
+                "description": "SB广告"
+              },
+              {
+                "name": "sbv",
+                "type": "number",
+                "required": true,
+                "description": "SBV广告"
+              },
+              {
+                "name": "oor",
+                "type": "number",
+                "required": true,
+                "description": "其他自然推荐位"
+              },
+              {
+                "name": "sor",
+                "type": "number",
+                "required": true,
+                "description": "其他广告推荐位"
+              }
+            ]
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "asin-keyword-rank-daily",
+    "name": "指定词下排名日趋势",
+    "group": "ASIN × 关键词",
+    "method": "POST",
+    "path": "/v1/asinSearchTerms/rank/trends/daily",
+    "description": "追踪一个 ASIN 在一个关键词下的自然、广告及推荐展示位日排名。",
+    "docs": "https://openapi-doc.xydc.com/329420765e0",
+    "credits": "每 5 天 1 Credit，向上取整",
+    "sample": {
+      "asin": "B0DR3BRJZL",
+      "country": "US",
+      "searchTerm": "belt fan",
+      "startDate": "2025-07-26",
+      "endDate": "2025-07-27"
+    },
+    "parameters": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "searchTerm",
+        "type": "string",
+        "required": true,
+        "description": "关键词"
+      },
+      {
+        "name": "startDate",
+        "type": "string",
+        "required": true,
+        "description": "开始日期（YYYY-MM-DD）",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      {
+        "name": "endDate",
+        "type": "string",
+        "required": true,
+        "description": "结束日期（YYYY-MM-DD）",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "searchTerm",
+        "type": "string",
+        "required": true,
+        "description": "关键词"
+      },
+      {
+        "name": "trends",
+        "type": "array",
+        "required": true,
+        "description": "排名趋势数据",
+        "children": [
+          {
+            "name": "date",
+            "type": "string",
+            "required": true,
+            "description": "趋势开始日期（YYYY-MM-DD格式）",
+            "format": "date",
+            "pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.\\d+)?([-+])([01][0-9]|2[0-3]):([0-5][0-9])$"
+          },
+          {
+            "name": "displayPositions",
+            "type": "array",
+            "required": true,
+            "description": "各个位置排名数据",
+            "children": [
+              {
+                "name": "displayPosition",
+                "type": "string",
+                "required": true,
+                "description": "展示位",
+                "enum": [
+                  "or",
+                  "sp",
+                  "sb",
+                  "sbv",
+                  "oor",
+                  "sor"
+                ],
+                "minLength": 2,
+                "maxLength": 3
+              },
+              {
+                "name": "page",
+                "type": "integer",
+                "required": true,
+                "description": "页码"
+              },
+              {
+                "name": "pageRank",
+                "type": "integer",
+                "required": false,
+                "description": "页内排名"
+              },
+              {
+                "name": "totalRank",
+                "type": "integer",
+                "required": false,
+                "description": "总排名"
+              }
+            ],
+            "items": {
+              "name": "item",
+              "type": "object",
+              "required": false,
+              "description": ""
+            }
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      }
+    ]
+  },
+  {
+    "id": "asin-keyword-rank-hourly",
+    "name": "指定词下排名小时趋势",
+    "group": "ASIN × 关键词",
+    "method": "POST",
+    "path": "/v1/asinSearchTerms/rank/trends/hourly",
+    "description": "查询某天按小时记录的展示位置、页码、页内排名和总排名。",
+    "docs": "https://openapi-doc.xydc.com/332071833e0",
+    "credits": "每次查询一个日期，固定 3 Credits",
+    "sample": {
+      "asin": "B06XZTZ7GB",
+      "country": "US",
+      "searchTerm": "usb c cable",
+      "date": "2025-06-06"
+    },
+    "parameters": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家（仅支持US、UK、DE站点）",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "searchTerm",
+        "type": "string",
+        "required": true,
+        "description": "关键词"
+      },
+      {
+        "name": "date",
+        "type": "string",
+        "required": true,
+        "description": "日期（YYYY-MM-DD）",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+    ],
+    "responseFields": [
+      {
+        "name": "asin",
+        "type": "string",
+        "required": true,
+        "description": "ASIN",
+        "minLength": 10,
+        "maxLength": 10
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "required": true,
+        "description": "国家（仅支持US、UK、DE站点）",
+        "enum": [
+          "US",
+          "CA",
+          "MX",
+          "BR",
+          "UK",
+          "DE",
+          "ES",
+          "IT",
+          "FR",
+          "JP",
+          "AU",
+          "SA",
+          "AE"
+        ],
+        "minLength": 2,
+        "maxLength": 2
+      },
+      {
+        "name": "searchTerm",
+        "type": "string",
+        "required": true,
+        "description": "关键词"
+      },
+      {
+        "name": "trends",
+        "type": "array",
+        "required": true,
+        "description": "排名趋势数据",
+        "children": [
+          {
+            "name": "date",
+            "type": "string",
+            "required": true,
+            "description": "日期",
+            "format": "date",
+            "pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([-+])([01][0-9]|2[0-3]):([0-5][0-9])$"
+          },
+          {
+            "name": "displayPositions",
+            "type": "array",
+            "required": true,
+            "description": "各个位置排名数据",
+            "children": [
+              {
+                "name": "displayPosition",
+                "type": "string",
+                "required": true,
+                "description": "展示位",
+                "enum": [
+                  "or",
+                  "sp",
+                  "sb",
+                  "sbv",
+                  "oor",
+                  "sor"
+                ],
+                "minLength": 2,
+                "maxLength": 3
+              },
+              {
+                "name": "page",
+                "type": "integer",
+                "required": false,
+                "description": "页码"
+              },
+              {
+                "name": "pageRank",
+                "type": "integer",
+                "required": false,
+                "description": "页内排名"
+              },
+              {
+                "name": "totalRank",
+                "type": "integer",
+                "required": false,
+                "description": "总排名"
+              }
+            ],
+            "items": {
+              "name": "item",
+              "type": "object",
+              "required": false,
+              "description": ""
+            }
+          }
+        ],
+        "items": {
+          "name": "item",
+          "type": "object",
+          "required": false,
+          "description": ""
+        }
+      }
+    ]
+  }
+]

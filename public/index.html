@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#142729">
+  <title>崇伍科技-西柚选品</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/auth.js" defer></script>
+  <script src="/static/saved-traffic.js" defer></script>
+  <script src="/static/batches.js" defer></script>
+  <script src="/static/discovery.js" defer></script>
+  <script src="/static/amazon-categories.js" defer></script>
+  <script src="/static/batch-hits.js" defer></script>
+  <script src="/static/table-scroll.js" defer></script>
+  <script src="/static/selection-filters.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 5v5h5m-4.5 0A9 9 0 1 1 4 16m8-8v5l3 2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M13 5h6v6m0-6-9 9m7-1v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h5"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m-4-4 4 4 4-4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="i-stack" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zm-9 9 9 5 9-5m-18 4 9 5 9-5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5 5-5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M4 10h16m-11 0v9m6-9v9"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5m10.5-2a7.6 7.6 0 0 0-13-4L4 11m.5 2a7.6 7.6 0 0 0 13 4l2.5-4"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><path d="m11 11 8-8m-4 4 3 3m-1-5 3 3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-tree" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="13" y="8" width="7" height="5" rx="1"/><rect x="13" y="16" width="7" height="5" rx="1"/><path d="M5.5 8v10.5H13m-7.5-8H13"/></symbol>
+  </svg>
+  <main id="auth-screen" class="auth-screen" aria-labelledby="auth-title">
+    <section class="card auth-card">
+      <div class="auth-brand"><span class="brand-mark" aria-hidden="true"><span></span></span><span>崇伍科技-西柚选品</span></div>
+      <h1 id="auth-title">登录工作台</h1>
+      <p id="auth-description" class="field-note" role="status">正在检查账号状态…</p>
+      <form id="auth-form" class="auth-form" hidden>
+        <label class="field">用户名<input id="auth-username" name="username" type="text" autocomplete="username" required maxlength="40"></label>
+        <label id="auth-display-field" class="field" hidden>显示名称<input name="displayName" type="text" autocomplete="name" maxlength="80"></label>
+        <label class="field">密码<input id="auth-password" name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <button id="auth-submit" type="submit" class="button button-primary">登录</button>
+      </form>
+      <p id="auth-error" class="notice notice-error" role="alert" hidden></p>
+      <button id="auth-retry" type="button" class="button" hidden>重新连接</button>
+    </section>
+  </main>
+  <aside class="sidebar" id="sidebar" hidden>
+    <a class="brand" href="#selection" aria-label="崇伍科技-西柚选品">
+      <span class="brand-mark"><span></span></span>
+      <span class="brand-name">崇伍科技-<wbr>西柚选品</span>
+    </a>
+    <div class="nav-caption">工作区</div>
+    <nav class="sidebar-nav" aria-label="主导航">
+      <a href="#selection" data-view="selection" class="active" aria-current="page"><svg class="icon"><use href="#i-grid"/></svg>选品批次</a>
+      <a href="#categories" data-view="categories"><svg class="icon"><use href="#i-tree"/></svg>类目进度</a>
+      <a href="#results" data-view="results"><svg class="icon"><use href="#i-stack"/></svg>选品结果集</a>
+      <a href="#api" data-view="api" data-admin-only hidden><svg class="icon"><use href="#i-code"/></svg>API 工作台<span id="endpoint-badge" class="nav-count" hidden></span></a>
+      <a href="#history" data-view="history"><svg class="icon"><use href="#i-history"/></svg>运行记录</a>
+      <a href="#settings" data-view="settings" data-admin-only hidden><svg class="icon"><use href="#i-settings"/></svg>连接设置</a>
+      <a href="#users" data-view="users" data-admin-only hidden><svg class="icon"><use href="#i-key"/></svg>人员管理</a>
+    </nav>
+    <div class="sidebar-end">
+      <section class="sidebar-quota" aria-labelledby="sidebar-quota-title">
+        <div class="sidebar-quota-heading"><h2 id="sidebar-quota-title">西柚调用额度</h2><button id="quota-refresh" type="button" class="quota-refresh" aria-label="刷新 Credits" title="刷新 Credits" disabled><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button></div>
+        <dl>
+          <div><dt>可用 Credits</dt><dd id="quota-available">—</dd></div>
+          <div><dt>本月剩余 / 总额</dt><dd id="quota-monthly">—</dd></div>
+          <div id="quota-weekly-row" hidden><dt>本周剩余 / 总额</dt><dd id="quota-weekly">—</dd></div>
+          <div><dt id="quota-mcp-label">MCP 每分钟剩余</dt><dd id="quota-mcp">—</dd></div>
+        </dl>
+        <p id="quota-note">正在读取额度…</p>
+        <p id="quota-wait" hidden></p>
+      </section>
+      <a class="docs-link" href="https://openapi-doc.xydc.com/" target="_blank" rel="noopener noreferrer" data-admin-only hidden>西柚开放平台文档<svg class="icon"><use href="#i-open"/></svg></a>
+      <a href="#settings" class="local-status" data-admin-only hidden><span id="side-status-dot" class="dot"></span><span id="side-status-text">正在检测本地连接</span><svg class="icon"><use href="#i-chevron"/></svg></a>
+    </div>
+  </aside>
+  <div class="shell" id="workbench-shell" hidden>
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="open-menu" type="button" class="icon-button mobile-menu" aria-label="打开主导航" aria-controls="sidebar" aria-expanded="false"><svg class="icon"><use href="#i-menu"/></svg></button>
+        <span class="breadcrumb-root">工作区</span>
+        <svg class="icon breadcrumb-chevron"><use href="#i-chevron"/></svg>
+        <span id="breadcrumb">选品批次</span>
+      </div>
+      <div class="topbar-actions">
+        <a href="#settings" id="top-status" class="top-status" data-admin-only hidden><span class="dot"></span><span>本地工作区</span></a>
+        <span id="active-user-name" class="topbar-user"></span>
+        <button id="logout-account" type="button" class="button button-small">退出</button>
+      </div>
+    </header>
+    <main id="main" class="content">
+      <section id="view-selection" class="view">
+        <div class="page-heading">
+          <h1 id="batch-list-title" tabindex="-1">选品批次</h1>
+          <div class="button-group batch-list-actions">
+            <button type="button" id="refresh-batches" class="icon-button" aria-label="刷新选品批次" title="刷新选品批次"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+            <button type="button" class="button button-primary" id="new-batch"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新建批次</button>
+          </div>
+        </div>
+        <article class="card batch-list-card" aria-labelledby="batch-list-title">
+          <p id="batch-list-error" class="notice notice-error" role="alert" hidden></p>
+          <table class="data-table batch-list-table" role="table" aria-label="选品批次列表">
+            <thead role="rowgroup"><tr role="row">
+              <th scope="col" role="columnheader">批次</th>
+              <th scope="col" role="columnheader">类目进度</th>
+              <th scope="col" role="columnheader">初筛候选</th>
+              <th scope="col" role="columnheader">待补查</th>
+              <th scope="col" role="columnheader">已补查</th>
+              <th scope="col" role="columnheader">已加入结果集</th>
+              <th scope="col" role="columnheader"><span class="sr-only">操作</span></th>
+            </tr></thead>
+            <tbody id="batch-list" role="rowgroup"></tbody>
+          </table>
+          <div id="batch-list-empty" class="empty batch-start">
+            <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg></span>
+            <strong id="batch-list-empty-title">正在加载批次…</strong>
+            <p id="batch-list-empty-copy" role="status"></p>
+            <button type="button" class="button" id="first-batch" hidden><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>创建选品批次</button>
+          </div>
+        </article>
+      </section>
+      <section id="view-batch" class="view" aria-labelledby="batch-detail-title" hidden>
+        <div class="page-heading">
+          <h1 id="batch-detail-title" tabindex="-1">批次详情</h1>
+          <a id="back-to-batches" href="#selection" class="button batch-back-link"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>返回批次列表</a>
+        </div>
+        <p id="connection-banner" class="notice notice-warning" hidden><span id="connection-banner-text"></span> <a href="#settings" data-admin-only hidden>打开连接设置</a></p>
+          <div id="batch-empty" class="card batch-start empty">
+            <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg></span>
+            <strong id="batch-empty-title">正在加载批次…</strong>
+            <p id="batch-empty-copy" role="status"></p>
+          </div>
+          <div id="batch-workspace" class="batch-workspace" hidden>
+            <section class="card batch-overview" aria-labelledby="active-batch-name">
+              <div class="batch-overview-top">
+                <div class="batch-overview-info">
+                  <div class="batch-overview-title"><h2 id="active-batch-name"></h2><span class="status-pill" id="active-batch-country"></span></div>
+                  <p id="active-batch-notes" class="field-note" hidden></p>
+                </div>
+                <a href="#results" class="button button-small" id="batch-results-link">查看本批次结果集<svg class="icon"><use href="#i-arrow"/></svg></a>
+              </div>
+              <div class="batch-statistics">
+                <dl id="batch-stats" class="batch-stats" aria-label="本批次统计" aria-describedby="batch-stats-note">
+                  <div><dt>初筛候选</dt><dd id="batch-candidate-count">0</dd></div>
+                  <div><dt>待补查</dt><dd id="batch-pending-enrichment-count">0</dd></div>
+                  <div><dt>已补查</dt><dd id="batch-enriched-count">0</dd></div>
+                  <div><dt>已加入结果集</dt><dd id="batch-selected-count">0</dd></div>
+                  <div><dt>跨批次出现</dt><dd id="batch-duplicate-count">0</dd></div>
+                  <div><dt>筛选次数</dt><dd id="batch-run-count">0</dd></div>
+                </dl>
+                <p id="batch-stats-note" class="field-note batch-stats-note">商品数按本批次 ASIN 去重。成功补查任一项即计为已补查，加入结果集单独统计。</p>
+              </div>
+              <section class="batch-category-panel" aria-labelledby="batch-category-heading">
+                <div class="batch-category-heading">
+                  <div><h3 id="batch-category-heading">批次类目</h3><p id="batch-category-count" class="field-note" hidden></p></div>
+                  <button type="button" class="button button-small" id="manage-amazon-category"><svg class="icon"><use href="#i-plus"/></svg>添加类目</button>
+                </div>
+                <p id="batch-category-empty" class="field-note">点击「添加类目」，选择要在本批次筛选的亚马逊前台类目。</p>
+                <ul id="batch-amazon-category-list" class="batch-amazon-category-list" aria-label="本批次的筛选类目" hidden></ul>
+                <div id="batch-category-scope" class="amazon-batch-scope" hidden>
+                  <svg class="icon" aria-hidden="true"><use href="#i-tree"/></svg>
+                  <div class="amazon-scope-path"><span class="amazon-scope-label">本次目标类目</span><strong id="active-batch-amazon-path" aria-live="polite"></strong></div>
+                  <button type="button" class="text-button" id="view-active-amazon-coverage">查看类目进度<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+                </div>
+                <p id="amazon-run-charge-note" class="field-note" hidden>初筛按目标类目的相关标题取样，无适用标题时从全站取样。勾选后可补查商品的亚马逊前台类目路径。</p>
+              </section>
+              <p id="batch-workspace-error" class="notice notice-error" role="alert" hidden></p>
+            </section>
+            <div class="batch-panel-tabs" role="tablist" aria-label="批次工作区">
+              <button id="batch-screen-tab" type="button" role="tab" aria-selected="true" aria-controls="batch-screen-panel" data-batch-panel="screen"><svg class="icon"><use href="#i-filter"/></svg>类目筛选</button>
+              <button id="batch-hits-tab" type="button" role="tab" aria-selected="false" aria-controls="batch-hits-panel" data-batch-panel="hits" tabindex="-1"><svg class="icon"><use href="#i-stack"/></svg>批次候选商品</button>
+            </div>
+            <section id="batch-screen-panel" class="batch-screen-panel" role="tabpanel" aria-labelledby="batch-screen-tab">
+        <section id="category-filter-empty" class="card category-filter-empty" aria-labelledby="category-filter-empty-title">
+          <h2 id="category-filter-empty-title">第 1 步 · 西柚初筛</h2><p class="field-note">在上方添加或选择批次类目后，即可设置初筛条件。</p>
+        </section>
+        <form id="selection-form" class="card card-filters" aria-labelledby="category-filter-heading" hidden>
+          <select id="selection-country" name="country" aria-label="批次站点" tabindex="-1" hidden><option value="US">美国 · US</option><option value="CA">加拿大 · CA</option><option value="MX">墨西哥 · MX</option><option value="BR">巴西 · BR</option><option value="UK">英国 · UK</option><option value="DE">德国 · DE</option><option value="ES">西班牙 · ES</option><option value="IT">意大利 · IT</option><option value="FR">法国 · FR</option><option value="JP">日本 · JP</option><option value="AU">澳大利亚 · AU</option><option value="SA">沙特阿拉伯 · SA</option><option value="AE">阿联酋 · AE</option></select>
+          <div class="card-heading category-filter-heading">
+            <h2 id="category-filter-heading"><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>第 1 步 · 西柚初筛</h2>
+            <p id="category-filters-status" class="field-note" aria-live="polite">条件将保存到当前类目</p>
+          </div>
+          <div class="category-filter-grid">
+            <section class="category-filter-section" aria-labelledby="product-filter-heading">
+              <h3 id="product-filter-heading">商品条件</h3>
+              <div class="condition-grid">
+                <fieldset class="condition"><legend>价格区间（站点货币）</legend><div class="range-pair"><input type="number" name="priceMin" min="0" step="any" placeholder="最低价" aria-label="最低价"><span>–</span><input type="number" name="priceMax" min="0" step="any" placeholder="最高价" aria-label="最高价"></div></fieldset>
+                <fieldset class="condition"><legend>星级区间</legend><div class="range-pair"><input type="number" name="ratingMin" min="0" max="5" step="0.1" placeholder="最低星级" aria-label="最低星级"><span>–</span><input type="number" name="ratingMax" min="0" max="5" step="0.1" placeholder="最高星级" aria-label="最高星级"></div></fieldset>
+                <fieldset class="condition"><legend>评分数区间</legend><div class="range-pair"><input type="number" name="reviewsMin" min="0" step="1" placeholder="最少评分" aria-label="最低评分数"><span>–</span><input type="number" name="reviewsMax" min="0" step="1" placeholder="最多评分" aria-label="最高评分数"></div></fieldset>
+              </div>
+            </section>
+            <section class="category-filter-section traffic-filter-section" aria-labelledby="traffic-filter-heading">
+              <h3 id="traffic-filter-heading">自然流量条件</h3>
+              <div class="market-traffic-filter">
+                <label class="field">近 30 天自然流量得分占比
+                  <span class="percentage-field"><input id="market-ratio-min" type="number" name="marketRatioMin" min="0" max="100" step="any" placeholder="最低占比，例如 80" aria-describedby="market-ratio-note"><span aria-hidden="true">%</span></span>
+                </label>
+                <p class="field-note" id="market-ratio-note">填写百分比。西柚将占比和商品条件一起筛选。</p>
+                <div class="category-filter-run-settings">
+                  <label class="field">扫描上限<select id="screen-max-candidates" name="maxCandidates" aria-describedby="selection-estimate"><option value="10">10 个</option><option value="20">20 个</option><option value="50" selected>50 个</option><option value="100">100 个</option><option value="200">200 个</option><option value="500">500 个</option><option value="1000">1,000 个</option><option value="2000">2,000 个</option><option value="5000">5,000 个</option><option value="10000">10,000 个</option></select></label>
+                  <p class="field-note" id="selection-estimate" aria-live="polite"></p>
+                </div>
+              </div>
+            </section>
+          </div>
+          <div class="setup-actions">
+            <div class="button-group category-filter-actions">
+              <button id="save-category-filters" type="button" class="button">保存条件</button>
+              <button id="run-selection" type="submit" class="button button-primary"><span id="run-selection-label">运行初筛</span><svg class="icon"><use href="#i-arrow"/></svg></button>
+            </div>
+          </div>
+        </form>
+        <p id="selection-error" class="notice notice-error" role="alert" hidden></p>
+        <div id="selection-rate-wait" class="notice notice-warning" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span id="selection-rate-wait-message" role="status"></span>
+          <span id="selection-rate-wait-countdown" aria-hidden="true"></span>
+        </div>
+        <div id="selection-resume" class="card selection-resume" hidden>
+          <div class="resume-summary">
+            <span class="metric-icon" aria-hidden="true"><svg class="icon"><use href="#i-refresh"/></svg></span>
+            <div><h3>核验待继续</h3><p class="field-note" id="selection-resume-note">继续核验待处理商品，复用本次已有的核验结果。</p></div>
+          </div>
+          <button id="resume-selection" class="button button-small" type="button" aria-describedby="selection-resume-note">继续核验商品</button>
+        </div>
+        <section class="card results-card screen-results" aria-labelledby="screen-results-heading">
+          <div class="card-heading results-heading"><div><h2 id="screen-results-heading">筛选结果</h2><p class="field-note" id="selection-result-info">初筛完成后，可勾选商品补查订单量、BSR、类目路径和两期流量得分。</p></div><button id="export-csv" type="button" class="button button-small" disabled><svg class="icon"><use href="#i-download"/></svg>导出 CSV</button></div>
+          <div id="batch-runs" class="batch-runs" hidden>
+            <label class="field">运行记录<select id="batch-run-select" aria-label="当前类目运行历史"></select></label>
+            <button type="button" class="button button-small" id="batch-reload" title="查看所选运行">查看运行</button>
+          </div>
+          <div class="metric-grid" aria-label="筛选概况">
+            <article class="metric"><div><p>候选 ASIN</p><strong id="metric-candidates">0</strong></div><span class="metric-icon"><svg class="icon"><use href="#i-stack"/></svg></span><small id="metric-candidate-note">等待筛选</small></article>
+            <article class="metric"><div><p id="metric-matches-label">符合初筛</p><strong id="metric-matches">—</strong></div><span class="metric-icon metric-green"><svg class="icon"><use href="#i-check"/></svg></span><small id="metric-match-note">等待筛选</small><progress id="screen-progress" class="screen-progress" aria-label="商品处理进度" hidden></progress></article>
+            <article class="metric"><div><p id="metric-credits-label">西柚 Credits</p><strong id="metric-credits">—</strong></div><span class="metric-icon metric-orange"><svg class="icon"><use href="#i-clock"/></svg></span><small id="metric-credit-note">本次筛选消耗</small></article>
+          </div>
+          <div id="run-filter-summary" class="run-filter-summary" hidden>
+            <h3>本次运行的筛选条件</h3>
+            <div id="run-filter-values"></div>
+            <p id="discovery-run-note" class="field-note" aria-live="polite" hidden></p>
+          </div>
+          <div class="results-bar">
+            <div class="segments" aria-label="筛选结果视图"><button type="button" data-result-filter="all" class="is-active" aria-pressed="true">全部</button><button type="button" id="visible-matched-filter" data-result-filter="matched" aria-pressed="false">已命中</button></div>
+            <label class="search-control"><svg class="icon"><use href="#i-search"/></svg><input id="result-search" type="search" placeholder="搜索 ASIN 或标题" aria-label="搜索结果"></label>
+          </div>
+          <div class="batch-selection-actions">
+          <div class="batch-save-bar" id="batch-save-bar" hidden>
+            <span id="batch-save-count" class="selection-count" aria-live="polite">选择命中商品</span>
+            <div class="button-group"><button type="button" id="clear-batch-selection" class="button button-small" disabled>清除勾选</button><button type="button" id="save-batch-selection" class="button button-primary button-small" disabled><svg class="icon"><use href="#i-plus"/></svg><span>加入结果集</span></button></div>
+          </div>
+          <p id="batch-save-error" class="notice notice-error batch-save-error" role="alert" hidden></p>
+          <section class="batch-enrich-tools" id="batch-enrich-tools" aria-labelledby="batch-enrich-heading" hidden>
+            <div class="batch-enrich-main">
+              <h3 id="batch-enrich-heading">第 2 步 · 按需补查</h3>
+              <div class="batch-enrich-options" role="group" aria-label="选择补查内容">
+                <label class="checkbox-field"><input type="checkbox" id="enrich-orders">近 30 天订单量</label>
+                <label class="checkbox-field"><input type="checkbox" id="enrich-bsr">大类 BSR</label>
+                <label class="checkbox-field"><input type="checkbox" id="enrich-category-path" aria-describedby="batch-enrich-path-note"><span>亚马逊类目路径<span class="batch-enrich-cost-warning">（费钱慎用）</span></span></label>
+                <label class="checkbox-field"><input type="checkbox" id="enrich-traffic">两期自然流量得分</label>
+                <label class="checkbox-field"><input type="checkbox" id="enrich-info">商品基础信息</label>
+              </div>
+              <p class="field-note" id="batch-enrich-path-note">亚马逊类目路径用于核实商品实际归属的前台类目，每个 ASIN 2 Credits。复核重点候选时，请勾选商品后使用「补查勾选商品」。</p>
+              <p class="field-note">订单量每 5 个 ASIN 收 1 Credit，向上取整。大类 BSR、两期得分、基础信息各 1 Credit / ASIN。</p>
+            </div>
+            <div class="button-group batch-enrich-actions">
+              <button type="button" id="show-enrich-eligible" class="button button-small" hidden>查看初筛通过</button>
+              <div class="batch-enrich-submit-actions">
+                <button type="button" id="enrich-selection" class="button button-small" disabled><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>补查勾选商品</span></button>
+                <button type="button" id="enrich-category" class="button button-small" aria-describedby="batch-enrich-category-note" disabled><svg class="icon" aria-hidden="true"><use href="#i-stack"/></svg><span>补查全部初筛商品</span></button>
+              </div>
+            </div>
+            <p id="batch-enrich-note" class="field-note" role="status" aria-live="polite">勾选商品和所需数据，每次最多补查 100 个。</p>
+            <p id="batch-enrich-selected-recovery" class="field-note batch-enrich-recovery" role="status" hidden></p>
+            <p id="batch-enrich-selected-field-progress" class="field-note batch-enrich-field-progress" role="status" hidden></p>
+            <div class="batch-enrich-timing-row">
+              <p id="batch-enrich-selected-timing" class="field-note batch-enrich-timing" hidden></p>
+              <button type="button" id="batch-enrich-selected-stop" class="button button-small batch-enrich-stop" hidden>终止勾选补查</button>
+            </div>
+            <div id="batch-enrich-selected-rate-wait" class="notice notice-warning batch-enrich-rate-wait" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span role="status"></span><span class="batch-enrich-rate-countdown"></span>
+            </div>
+            <section id="batch-enrich-selected-breakdown" class="batch-enrich-breakdown" aria-labelledby="batch-enrich-selected-breakdown-heading" hidden>
+              <h3 id="batch-enrich-selected-breakdown-heading">勾选补查 · 各项目结果</h3>
+              <p class="field-note batch-enrich-breakdown-unknown" hidden>— 表示旧记录未保留该项统计。</p>
+              <table class="data-table batch-enrich-breakdown-table" role="table" aria-labelledby="batch-enrich-selected-breakdown-heading"></table>
+            </section>
+            <p id="batch-enrich-category-note" class="field-note" hidden></p>
+            <div id="batch-enrich-category-status" class="batch-enrich-category-status" hidden>
+              <p id="batch-enrich-category-progress-note" class="field-note" role="status"></p>
+              <p id="batch-enrich-category-recovery" class="field-note batch-enrich-recovery" role="status" hidden></p>
+              <p id="batch-enrich-category-field-progress" class="field-note batch-enrich-field-progress" role="status" hidden></p>
+              <div class="batch-enrich-timing-row">
+                <p id="batch-enrich-category-timing" class="field-note batch-enrich-timing" hidden></p>
+                <button type="button" id="batch-enrich-category-stop" class="button button-small batch-enrich-stop" hidden>终止批量补查</button>
+              </div>
+              <div id="batch-enrich-category-rate-wait" class="notice notice-warning batch-enrich-rate-wait" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span role="status"></span><span class="batch-enrich-rate-countdown"></span>
+              </div>
+              <progress id="batch-enrich-category-progress" class="screen-progress" aria-label="类目商品所选补查项目查齐进度" hidden></progress>
+              <section id="batch-enrich-category-breakdown" class="batch-enrich-breakdown" aria-labelledby="batch-enrich-category-breakdown-heading" hidden>
+                <h3 id="batch-enrich-category-breakdown-heading">批量补查 · 各项目结果</h3>
+                <p class="field-note batch-enrich-breakdown-unknown" hidden>— 表示旧记录未保留该项统计。</p>
+                <table class="data-table batch-enrich-breakdown-table" role="table" aria-labelledby="batch-enrich-category-breakdown-heading"></table>
+              </section>
+            </div>
+            <p id="batch-enrich-error" class="notice notice-error" role="alert" hidden></p>
+            <p id="batch-enrich-category-error" class="notice notice-error" role="alert" hidden></p>
+          </section>
+          </div>
+          <section id="selection-local-filters" class="selection-local-filters" aria-labelledby="selection-local-filters-title" hidden>
+            <div class="selection-local-filters-heading">
+              <div>
+                <h3 id="selection-local-filters-title"><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>列表筛选</h3>
+                <p id="selection-local-filter-count" class="field-note selection-local-filter-count" role="status"></p>
+              </div>
+              <div class="button-group">
+                <button type="button" id="selection-local-filter-add" class="button button-small"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>添加条件</button>
+                <button type="button" id="selection-local-filter-reset" class="button button-small" disabled>重置</button>
+                <button type="button" id="selection-local-filter-save" class="button button-primary button-small" disabled>将筛选结果加入结果集</button>
+              </div>
+            </div>
+            <div id="selection-local-filter-conditions" class="selection-local-filter-conditions" role="group" aria-label="列表筛选条件" hidden></div>
+            <p id="selection-local-filter-and" class="field-note" hidden>商品须同时满足全部条件。</p>
+            <p id="selection-local-filter-error" class="field-note selection-local-filter-error" role="status" hidden></p>
+            <p id="selection-filters-error" class="notice notice-error" role="alert" hidden></p>
+            <template id="selection-local-filter-row-template">
+              <div class="selection-local-filter-row">
+                <label class="field"><select data-filter-field aria-label="筛选列"></select></label>
+                <label class="field"><select data-filter-operator aria-label="比较条件" disabled></select></label>
+                <div class="selection-local-filter-values" data-filter-values hidden>
+                  <label class="field"><span data-filter-value-wrap><input type="number" step="any" data-filter-value aria-label="比较值"><span data-filter-unit aria-hidden="true" hidden>%</span></span></label>
+                  <span data-filter-separator aria-hidden="true" hidden>–</span>
+                  <label class="field" data-filter-max-label hidden><span data-filter-value-wrap><input type="number" step="any" data-filter-max aria-label="最高值"><span data-filter-unit aria-hidden="true" hidden>%</span></span></label>
+                </div>
+                <button type="button" class="icon-button" data-filter-remove aria-label="移除条件" title="移除条件"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+              </div>
+            </template>
+          </section>
+          <p class="field-note selection-scroll-note" id="selection-scroll-note" hidden>窄屏可左右滑动。— 表示暂无数据。</p>
+          <div id="selection-table-scroll" class="table-scroller" data-drag-scroll role="region" aria-label="初筛商品列表" aria-describedby="selection-scroll-note" tabindex="0"><table class="data-table selection-data-table"><thead><tr id="selection-headers">
+            <th scope="col" class="batch-checkbox-cell"><input id="select-visible-batch-items" type="checkbox" aria-label="选择本页通过筛选的商品" title="选择本页通过筛选的商品" disabled></th>
+            <th scope="col" class="selection-product-cell"><button type="button" data-sort="asin">商品 / ASIN<span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+          </tr></thead><tbody id="selection-rows"></tbody></table></div>
+          <div id="selection-empty" class="empty"><span class="empty-icon"><svg class="icon"><use href="#i-table"/></svg></span><strong>还没有筛选结果</strong><p>选择批次类目并设置条件后，运行初筛。</p></div>
+          <div class="table-footer" id="selection-pagination" hidden><span id="selection-pagination-info"></span><div><button type="button" class="button button-small" id="results-prev">上一页</button><button type="button" class="button button-small" id="results-next">下一页</button></div></div>
+        </section>
+            </section>
+            <section id="batch-hits-panel" class="card results-card" role="tabpanel" aria-labelledby="batch-hits-tab" hidden>
+              <div class="card-heading results-heading batch-hits-heading">
+                <div><h2>批次候选商品</h2><p class="field-note">批次的初筛候选按 ASIN 汇总，并保留目标类目和运行记录。</p></div>
+                <button type="button" class="button button-small" id="refresh-batch-hits"><svg class="icon"><use href="#i-refresh"/></svg>刷新</button>
+              </div>
+              <div class="results-bar batch-hits-filters">
+                <label class="search-control"><svg class="icon"><use href="#i-search"/></svg><input type="search" id="batch-hits-search" maxlength="160" placeholder="搜索 ASIN 或商品标题" aria-label="搜索批次候选商品"></label>
+                <label class="field">来源类目<select id="batch-hits-category"><option value="">全部类目</option></select></label>
+                <span id="batch-hits-total" class="field-note" aria-live="polite"></span>
+              </div>
+              <p id="batch-hits-error" class="notice notice-error batch-save-error" role="alert" hidden></p>
+              <div class="table-scroller" role="region" aria-label="批次候选商品列表" tabindex="0"><table class="data-table batch-hits-table"><thead><tr>
+                <th scope="col">商品 / ASIN</th><th scope="col">近 30 天自然占比</th><th scope="col">近 30 天订单</th><th scope="col">近 7 天自然得分</th><th scope="col">前 7 天自然得分</th><th scope="col">近 7 天自然占比</th><th scope="col">来源类目</th><th scope="col">最近成为候选</th><th scope="col"><span class="sr-only">详情</span></th>
+              </tr></thead><tbody id="batch-hits-rows"></tbody></table></div>
+              <div id="batch-hits-empty" class="empty"><span class="empty-icon"><svg class="icon"><use href="#i-stack"/></svg></span><strong id="batch-hits-empty-title">暂无候选商品</strong><p id="batch-hits-empty-note">完成一次筛选后，符合条件的商品会出现在这里。</p></div>
+              <div id="batch-hits-pagination" class="table-footer" hidden><span id="batch-hits-page-info"></span><div><button type="button" class="button button-small" id="batch-hits-prev">上一页</button><button type="button" class="button button-small" id="batch-hits-next">下一页</button></div></div>
+            </section>
+          </div>
+      </section>
+      <section id="view-categories" class="view" hidden>
+        <div class="page-heading">
+          <div><h1>类目进度</h1><p>查看各批次在亚马逊前台类目下的筛选进度。</p></div>
+          <div class="amazon-coverage-filters">
+            <label class="field amazon-coverage-market">亚马逊站点<select id="amazon-coverage-market" aria-label="类目进度站点"></select></label>
+            <label class="field amazon-coverage-filter">选品批次<select id="amazon-coverage-batch"><option value="">全部批次（历史）</option></select></label>
+          </div>
+        </div>
+        <div class="card amazon-taxonomy-import" data-admin-only hidden>
+          <div><h2>导入官方类目树</h2><p class="field-note">上传所选站点的亚马逊 Browse Tree XML，补充可选的前台类目。</p><p id="amazon-import-status" class="field-note" role="status" hidden></p></div>
+          <label class="button button-small" id="amazon-import-control" for="amazon-taxonomy-file"><svg class="icon"><use href="#i-upload"/></svg>上传 XML</label>
+          <input id="amazon-taxonomy-file" type="file" accept=".xml,text/xml,application/xml" class="sr-only" aria-label="上传官方类目树 XML">
+        </div>
+        <div class="amazon-coverage-layout">
+          <article class="card amazon-catalog" aria-labelledby="amazon-catalog-heading">
+            <div class="card-heading amazon-catalog-heading"><h2 id="amazon-catalog-heading">前台类目</h2><button type="button" class="button button-small" id="amazon-reload-coverage"><svg class="icon"><use href="#i-refresh"/></svg>刷新</button></div>
+            <div id="amazon-coverage-tree" class="amazon-tree"></div>
+          </article>
+          <article class="card amazon-coverage-detail" aria-labelledby="amazon-coverage-heading">
+            <div class="card-heading"><h2 id="amazon-coverage-heading">类目批次</h2></div>
+            <div id="amazon-coverage-node" class="amazon-coverage-node" hidden></div>
+            <div id="amazon-coverage-batches" class="amazon-coverage-batches" aria-live="polite"><p class="field-note">选择一个类目查看批次。</p></div>
+          </article>
+        </div>
+      </section>
+      <section id="view-results" class="view" hidden>
+        <div class="page-heading">
+          <div><h1>选品结果集</h1><p>查看各批次已入选的商品及其来源。</p></div>
+          <a href="#selection" class="button">返回选品批次<svg class="icon"><use href="#i-arrow"/></svg></a>
+        </div>
+        <article class="card results-card saved-results">
+          <div class="card-heading results-heading">
+            <div><h2>已入选商品</h2><p id="saved-result-count" class="field-note" aria-live="polite"></p></div>
+            <button id="export-saved-results" type="button" class="button button-small" aria-label="导出 CSV（当前筛选的全部商品）" disabled><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>导出 CSV</span></button>
+          </div>
+          <div class="results-bar saved-results-filters">
+            <label class="search-control"><svg class="icon"><use href="#i-search"/></svg><input id="saved-result-search" type="search" maxlength="160" placeholder="搜索 ASIN 或商品标题" aria-label="搜索入选商品"></label>
+            <label class="field"><span>来源批次</span><select id="saved-result-batch"><option value="">全部批次</option></select></label>
+            <label class="checkbox-field"><input id="saved-result-duplicates" type="checkbox">仅看跨批次商品</label>
+          </div>
+          <section class="saved-traffic-toolbar" aria-labelledby="saved-traffic-heading">
+            <div class="saved-traffic-heading">
+              <div>
+                <h3 id="saved-traffic-heading">分来源流量详情</h3>
+                <p id="saved-traffic-selected" class="field-note" role="status">勾选要查询的入选商品。</p>
+              </div>
+              <div class="button-group">
+                <button id="saved-traffic-clear" type="button" class="button button-small" disabled>清除勾选</button>
+                <button id="saved-traffic-start" type="button" class="button button-primary button-small" disabled>补查勾选商品</button>
+              </div>
+            </div>
+            <div class="saved-traffic-options" role="group" aria-label="分来源补查项目">
+              <label class="checkbox-field"><input id="saved-traffic-scores" type="checkbox">两期流量得分</label>
+              <label class="checkbox-field"><input id="saved-traffic-keywords" type="checkbox">近 7 天关键词数</label>
+            </div>
+            <p class="field-note">查询 OR、AC、SP、SB、SBV。得分通常为 2 Credits / ASIN，关键词数预计最多 5 Credits / ASIN。</p>
+            <p id="saved-traffic-estimate" class="field-note saved-traffic-estimate" hidden></p>
+            <div id="saved-traffic-job" class="saved-traffic-job" hidden>
+              <div>
+                <p id="saved-traffic-progress" class="field-note" role="status"></p>
+                <p id="saved-traffic-current" class="field-note" hidden></p>
+                <p id="saved-traffic-wait" class="field-note" hidden></p>
+              </div>
+              <button id="saved-traffic-stop" type="button" class="button button-small" hidden>终止补查</button>
+            </div>
+            <p id="saved-traffic-error" class="notice notice-error" role="alert" hidden></p>
+          </section>
+          <p id="saved-result-error" class="notice notice-error batch-save-error" role="alert" hidden></p>
+          <p id="saved-result-export-error" class="notice notice-error batch-save-error" role="alert" hidden></p>
+          <p id="saved-result-scroll-note" class="field-note saved-result-scroll-note" hidden>窄屏可左右滑动。— 表示暂无数据。</p>
+          <div id="saved-result-scroll" class="table-scroller" data-drag-scroll role="region" aria-label="已入选商品列表" aria-describedby="saved-result-scroll-note" tabindex="0">
+            <table class="data-table saved-results-table">
+              <colgroup>
+                <col class="saved-result-check-col"><col class="saved-result-product-col"><col><col><col><col><col>
+                <col class="saved-result-source-col"><col class="saved-result-traffic-col"><col class="saved-result-action-col">
+              </colgroup>
+              <thead><tr>
+                <th scope="col" class="saved-traffic-check"><input id="saved-traffic-select-page" type="checkbox" aria-label="勾选本页商品" title="勾选本页商品" disabled></th>
+                <th scope="col">商品 / ASIN</th>
+                <th scope="col" class="saved-result-metrics">价格 / 评价</th>
+                <th scope="col" class="saved-result-metrics">订单 / 排名</th>
+                <th scope="col" class="saved-result-metrics">自然占比</th>
+                <th scope="col" class="saved-result-metrics"><span class="saved-result-period">近 7 天</span>流量得分</th>
+                <th scope="col" class="saved-result-metrics"><span class="saved-result-period">前 7 天</span>流量得分</th>
+                <th scope="col">入选来源</th>
+                <th scope="col">分来源流量</th>
+                <th scope="col">商品操作</th>
+              </tr></thead>
+              <tbody id="saved-result-rows"></tbody>
+            </table>
+          </div>
+          <div id="saved-result-empty" class="empty"><span class="empty-icon"><svg class="icon"><use href="#i-stack"/></svg></span><strong>正在加载入选商品…</strong><p></p></div>
+          <div class="table-footer" id="saved-result-pagination" hidden><span id="saved-result-pagination-info"></span><div><button type="button" class="button button-small" id="saved-results-prev">上一页</button><button type="button" class="button button-small" id="saved-results-next">下一页</button></div></div>
+        </article>
+      </section>
+      <section id="view-api" class="view" hidden>
+        <div class="page-heading"><div><h1>API 工作台</h1><p>浏览西柚开放接口、编辑请求参数并查看原始响应。</p></div><a class="button" href="https://openapi-doc.xydc.com/" target="_blank" rel="noopener noreferrer">开放平台文档<svg class="icon"><use href="#i-open"/></svg></a></div>
+        <div class="api-grid">
+          <aside class="card endpoint-panel">
+            <div class="card-heading"><h2>接口目录</h2></div>
+            <label class="search-control endpoint-search"><svg class="icon"><use href="#i-search"/></svg><input id="endpoint-search" type="search" autocomplete="off" aria-label="搜索接口" placeholder="搜索名称或路径"></label>
+            <div id="endpoint-list" class="endpoint-list" aria-label="API 接口"></div>
+          </aside>
+          <div class="api-content">
+            <article class="card api-request">
+              <div class="card-heading"><div><h2 id="api-title">选择接口</h2><p id="api-description" class="field-note">从目录中选择一个接口查看参数。</p></div><a href="https://openapi-doc.xydc.com/" class="button button-small" id="api-doc-link" target="_blank" rel="noopener noreferrer">文档<svg class="icon"><use href="#i-open"/></svg></a></div>
+              <div id="api-meta" class="api-meta" hidden><span class="method-pill" id="api-method"></span><code id="api-path"></code><span id="api-billing"></span></div>
+              <form id="api-form" hidden>
+                <div class="api-toolbar"><div class="segments" aria-label="参数编辑模式"><button type="button" data-edit-mode="form" class="is-active" aria-pressed="true">参数表单</button><button type="button" data-edit-mode="json" aria-pressed="false">JSON</button></div><button id="reset-api" class="text-button" type="button">重置参数</button></div>
+                <div class="params-grid" id="api-fields"></div>
+                <label id="api-json-field" class="field api-json-field" hidden>请求参数<textarea id="api-json" rows="10" spellcheck="false" placeholder="{}" aria-label="请求参数 JSON"></textarea></label>
+                <div id="api-request-error" class="notice notice-error" role="alert" hidden></div>
+                <div class="api-actions"><button type="submit" id="send-api" class="button button-primary">发送请求<svg class="icon"><use href="#i-arrow"/></svg></button></div>
+              </form>
+              <details id="api-schema" class="schema-reference" hidden><summary>请求和响应字段参考</summary><div id="api-schema-fields"></div></details>
+            </article>
+            <article class="card response-card">
+              <div class="card-heading"><h2>响应</h2><div class="button-group"><button id="copy-response" class="button button-small" type="button" disabled><svg class="icon"><use href="#i-copy"/></svg>复制</button><button id="export-response" class="button button-small" type="button" disabled><svg class="icon"><use href="#i-download"/></svg>JSON</button></div></div>
+              <div id="response-meta" class="response-meta" hidden></div>
+              <div id="response-empty" class="empty response-empty"><span class="empty-icon"><svg class="icon"><use href="#i-code"/></svg></span><strong>等待发送请求</strong></div>
+              <pre id="api-response" class="response-code" tabindex="0" hidden></pre>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="view-history" class="view" hidden>
+        <div class="page-heading"><div><h1>运行记录</h1><p>查看保存在本地 MySQL 的查询和选品结果。</p></div><button id="refresh-history" type="button" class="button"><svg class="icon"><use href="#i-refresh"/></svg>刷新</button></div>
+        <article class="card results-card history-card">
+          <div class="card-heading results-heading"><h2>最近运行</h2><span id="history-count" class="field-note"></span></div>
+          <div class="table-scroller" role="region" aria-label="运行记录列表" tabindex="0"><table class="data-table"><thead><tr><th scope="col">操作</th><th scope="col">时间</th><th scope="col">状态</th><th scope="col">Credits</th><th scope="col"><span class="sr-only">详情</span></th></tr></thead><tbody id="history-rows"></tbody></table></div>
+          <div id="history-empty" class="empty"><span class="empty-icon"><svg class="icon"><use href="#i-history"/></svg></span><strong>还没有运行记录</strong></div>
+        </article>
+      </section>
+      <section id="view-settings" class="view" hidden>
+        <div class="page-heading"><div><h1>连接设置</h1><p>检查西柚 API 配置和本地数据库连接。</p></div><button id="refresh-settings" type="button" class="button"><svg class="icon"><use href="#i-refresh"/></svg>检查连接</button></div>
+        <div class="settings-grid">
+          <article class="card settings-card"><div class="card-heading"><div class="settings-title"><span class="metric-icon metric-orange"><svg class="icon"><use href="#i-key"/></svg></span><h2>西柚开放平台</h2></div><span id="api-config-status" class="status-pill">未知</span></div><dl class="connection-list"><div><dt>API 地址</dt><dd id="api-base-url">https://openapi.xydc.com</dd></div><div><dt>鉴权方式</dt><dd>OpenAPI v2</dd></div><div><dt>密钥来源</dt><dd>本地服务端配置</dd></div><div><dt>类目找品</dt><dd><span id="mcp-config-status" class="status-pill">未知</span></dd></div></dl></article>
+          <article class="card settings-card"><div class="card-heading"><div class="settings-title"><span class="metric-icon metric-green"><svg class="icon"><use href="#i-database"/></svg></span><h2>本地 MySQL</h2></div><span id="db-config-status" class="status-pill">未知</span></div><dl class="connection-list"><div><dt>服务器</dt><dd id="db-config-host">—</dd></div><div><dt>数据库</dt><dd id="db-config-name">—</dd></div><div><dt>存储内容</dt><dd>运行记录与查询结果</dd></div></dl><p id="db-config-error" class="notice notice-error" hidden></p></article>
+        </div>
+        <article class="card mysql-card">
+          <div class="card-heading"><div><h2>配置 MySQL</h2><p class="field-note">填写本机 MySQL 的账号和密码，连接通过后保存在服务端。</p></div></div>
+          <form id="mysql-form">
+            <div class="condition-grid">
+              <label class="field">主机<input name="host" value="127.0.0.1" placeholder="127.0.0.1" required autocomplete="off"></label>
+              <label class="field">端口<input name="port" type="number" value="3306" min="1" max="65535" required></label>
+              <label class="field">数据库<input name="name" value="xiyou_workbench" required autocomplete="off"></label>
+              <label class="field">用户<input name="user" placeholder="MySQL 用户名" autocomplete="username" required></label>
+              <label class="field">密码<input name="password" type="password" autocomplete="current-password" placeholder="MySQL 密码"></label>
+              <label class="checkbox-field"><input name="createDatabase" type="checkbox" checked>数据库不存在时创建</label>
+            </div>
+            <div class="api-actions"><button id="save-mysql" type="submit" class="button button-primary">测试并保存</button></div>
+            <p id="mysql-form-error" class="notice notice-error" role="alert" hidden></p>
+          </form>
+        </article>
+      </section>
+      <section id="view-users" class="view" hidden>
+        <div class="page-heading">
+          <div><h1>人员管理</h1><p>创建、启停工作台账号或重置密码。</p></div>
+          <button id="users-refresh" type="button" class="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>刷新人员</button>
+        </div>
+        <article class="card user-create-card">
+          <div class="card-heading"><h2>新建账号</h2></div>
+          <form id="user-create-form" class="user-create-form">
+            <label class="field">用户名<input name="username" type="text" autocomplete="off" minlength="3" maxlength="40" required></label>
+            <label class="field">显示名称<input name="displayName" type="text" autocomplete="off" maxlength="80"></label>
+            <label class="field">初始密码<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+            <label class="field">角色<select id="user-create-role" name="role"><option value="selector">选品员</option><option value="admin">管理员</option></select></label>
+            <p class="field-note">用户名为 3–40 个英文字母、数字或 . _ -，以字母或数字开头。密码至少 8 个字符。</p>
+            <button id="user-create-submit" type="submit" class="button button-primary">创建账号</button>
+          </form>
+        </article>
+        <article class="card results-card user-directory">
+          <div class="card-heading results-heading"><h2>账号列表</h2><p id="users-count" class="field-note" role="status"></p></div>
+          <p id="users-error" class="notice notice-error batch-save-error" role="alert" hidden></p>
+          <div class="table-scroller" role="region" aria-label="工作台账号" tabindex="0">
+            <table class="data-table user-table">
+              <thead><tr><th scope="col">账号</th><th scope="col">角色</th><th scope="col">状态</th><th scope="col">创建时间</th><th scope="col">操作</th></tr></thead>
+              <tbody id="users-rows"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+  <dialog id="user-reset-dialog" class="detail-dialog batch-create-dialog" aria-labelledby="user-reset-title">
+    <div class="card-heading">
+      <h2 id="user-reset-title">重置密码</h2>
+      <button id="user-reset-close" type="button" class="icon-button" aria-label="关闭重置密码"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <form id="user-reset-form" class="auth-form">
+      <p id="user-reset-target" class="field-note"></p>
+      <label class="field">新密码<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required autofocus></label>
+      <p id="user-reset-error" class="notice notice-error" role="alert" hidden></p>
+      <button id="user-reset-submit" type="submit" class="button button-primary">保存新密码</button>
+    </form>
+  </dialog>
+  <dialog id="batch-dialog" class="detail-dialog batch-create-dialog" aria-labelledby="batch-dialog-title">
+    <div class="card-heading"><h2 id="batch-dialog-title">新建选品批次</h2><button id="close-batch-dialog" type="button" class="icon-button" aria-label="关闭新建批次"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <form id="batch-create-form" class="batch-create-form">
+      <label class="field">批次名称<input name="name" type="text" maxlength="80" required autocomplete="off" placeholder="例如：美国站厨房用品 04 月"></label>
+      <label class="field">亚马逊站点<select name="country" id="batch-create-country" required></select></label>
+      <label class="field">备注（选填）<textarea name="notes" maxlength="1000" rows="3" placeholder="记录本批次的目标或筛选思路"></textarea></label>
+      <p id="batch-create-error" class="notice notice-error" role="alert" hidden></p>
+      <div class="api-actions"><button id="submit-batch" type="submit" class="button button-primary">创建批次</button></div>
+    </form>
+  </dialog>
+  <dialog id="amazon-bind-dialog" class="detail-dialog amazon-bind-dialog" aria-labelledby="amazon-bind-heading">
+    <div class="card-heading"><div><h2 id="amazon-bind-heading">添加亚马逊前台类目</h2><p id="amazon-bind-batch" class="field-note"></p></div><button id="amazon-close-bind" type="button" class="icon-button" aria-label="关闭类目选择"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div id="amazon-bind-tree" class="amazon-tree"></div>
+    <p id="amazon-bind-error" class="notice notice-error" role="alert" hidden></p>
+    <div class="api-actions"><button type="button" class="button button-primary" id="amazon-save-bind" disabled>加入批次</button></div>
+  </dialog>
+  <dialog id="batch-enrich-category-dialog" class="detail-dialog batch-create-dialog" aria-labelledby="batch-enrich-confirm-title" aria-describedby="batch-enrich-confirm-copy">
+    <div class="card-heading"><h2 id="batch-enrich-confirm-title">补查全部初筛商品</h2></div>
+    <p id="batch-enrich-confirm-copy"></p>
+    <div class="api-actions">
+      <button type="button" id="cancel-enrich-category" class="button" autofocus>取消</button>
+      <button type="button" id="confirm-enrich-category" class="button button-primary">开始补查</button>
+    </div>
+  </dialog>
+  <dialog id="batch-enrich-stop-dialog" class="detail-dialog batch-create-dialog" aria-labelledby="batch-enrich-stop-title" aria-describedby="batch-enrich-stop-copy">
+    <div class="card-heading"><h2 id="batch-enrich-stop-title">确认终止补查</h2></div>
+    <p id="batch-enrich-stop-copy"></p>
+    <div class="api-actions">
+      <button type="button" id="dismiss-enrichment-stop" class="button" autofocus>继续补查</button>
+      <button type="button" id="confirm-enrichment-stop" class="button button-primary">确认终止</button>
+    </div>
+  </dialog>
+  <dialog id="batch-enrich-field-dialog" class="detail-dialog" aria-labelledby="batch-enrich-field-title">
+    <div class="card-heading">
+      <h2 id="batch-enrich-field-title">补查项目明细</h2>
+      <button type="button" id="close-enrichment-field" class="icon-button" aria-label="关闭补查项目明细"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="batch-enrich-field-filter">
+      <label class="field">查询结果<select id="batch-enrich-field-status"></select></label>
+      <label class="field">ASIN<input type="search" id="batch-enrich-field-query" placeholder="搜索 ASIN" maxlength="40" autofocus></label>
+    </div>
+    <p id="batch-enrich-field-legacy" class="notice notice-warning" hidden>旧记录只列出当时逐商品保存的证据。可确认的汇总数量见项目统计。</p>
+    <p id="batch-enrich-field-error" class="notice notice-error" role="alert" hidden></p>
+    <p id="batch-enrich-field-info" class="field-note" role="status"></p>
+    <div id="batch-enrich-field-results" class="table-scroller" role="region" aria-label="补查项目商品结果" tabindex="0" hidden>
+      <table class="data-table batch-enrich-field-table"><thead><tr><th scope="col">ASIN</th><th scope="col">查询结果</th><th scope="col">详情</th></tr></thead><tbody id="batch-enrich-field-rows"></tbody></table>
+    </div>
+    <div id="batch-enrich-field-pagination" class="table-footer" hidden>
+      <span id="batch-enrich-field-page"></span>
+      <div><button type="button" id="batch-enrich-field-prev" class="button button-small">上一页</button><button type="button" id="batch-enrich-field-next" class="button button-small">下一页</button></div>
+    </div>
+  </dialog>
+  <dialog id="batch-appearance-dialog" class="detail-dialog batch-create-dialog" aria-labelledby="batch-appearance-title">
+    <div class="card-heading"><h2 id="batch-appearance-title">出现批次</h2><button id="close-batch-appearance" type="button" class="icon-button" aria-label="关闭出现批次"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div id="batch-appearance-list" class="batch-appearance-list"></div>
+  </dialog>
+  <dialog id="batch-hit-sources-dialog" class="detail-dialog batch-hit-sources-dialog" aria-labelledby="batch-hit-sources-title">
+    <div class="card-heading"><h2 id="batch-hit-sources-title">商品来源</h2><button id="close-batch-hit-sources" type="button" class="icon-button" aria-label="关闭商品来源"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div id="batch-hit-sources-list" class="batch-hit-sources-list"></div>
+  </dialog>
+  <dialog id="detail-dialog" class="detail-dialog" aria-labelledby="detail-title">
+    <div class="card-heading"><h2 id="detail-title">运行详情</h2><button id="close-dialog" type="button" class="icon-button" aria-label="关闭详情"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div id="detail-body" class="detail-body"></div>
+  </dialog>
+  <dialog id="selection-image-dialog" class="detail-dialog selection-image-preview" aria-labelledby="selection-image-title">
+    <div class="card-heading selection-image-preview-heading">
+      <h2 id="selection-image-title">商品图片</h2>
+      <button id="close-selection-image" type="button" class="icon-button" aria-label="关闭图片预览" autofocus><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div id="selection-image-body" class="selection-image-preview-body"></div>
+  </dialog>
+  <dialog id="saved-traffic-detail-dialog" class="detail-dialog saved-traffic-detail-dialog" aria-labelledby="saved-traffic-detail-title">
+    <div class="card-heading">
+      <h2 id="saved-traffic-detail-title">分来源流量详情</h2>
+      <button id="saved-traffic-detail-close" type="button" class="icon-button" aria-label="关闭分来源流量详情" autofocus><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <p id="saved-traffic-detail-meta" class="field-note"></p>
+    <div class="table-scroller" role="region" tabindex="0" aria-label="分来源流量得分和关键词数">
+      <table class="data-table saved-traffic-detail-table">
+        <thead><tr>
+          <th scope="col">流量来源</th>
+          <th scope="col">近 7 天得分<span id="saved-traffic-recent-period" class="field-note saved-traffic-period"></span></th>
+          <th scope="col">前 7 天得分<span id="saved-traffic-previous-period" class="field-note saved-traffic-period"></span></th>
+          <th scope="col">近 7 天关键词数<span id="saved-traffic-keywords-period" class="field-note saved-traffic-period"></span></th>
+        </tr></thead>
+        <tbody id="saved-traffic-detail-rows"></tbody>
+      </table>
+    </div>
+    <p id="saved-traffic-detail-status" class="field-note"></p>
+  </dialog>
+  <dialog id="saved-traffic-stop-dialog" class="detail-dialog batch-create-dialog" aria-labelledby="saved-traffic-stop-title">
+    <div class="card-heading"><h2 id="saved-traffic-stop-title">确认终止补查</h2></div>
+    <p>终止后将停止后续查询，已保存的数据和实际 Credits 消耗会保留。</p>
+    <div class="api-actions">
+      <button id="saved-traffic-stop-dismiss" type="button" class="button" autofocus>继续补查</button>
+      <button id="saved-traffic-stop-confirm" type="button" class="button button-primary">确认终止</button>
+    </div>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
