@@ -162,7 +162,7 @@
     const estimate = perItem ? `，预计最多 ${number(total * perItem)} Credits` : "";
     label("saved-traffic-filtered-note", total
       ? `筛选命中 ${number(total)} 个商品，补查覆盖所有分页${estimate}。已取得的数据会复用。`
-      : "先完成筛选，再补查全部命中商品。");
+      : "应用筛选条件后，可批量补查全部命中商品。");
   }
 
   function setFilteredScope(value) {

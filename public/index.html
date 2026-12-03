@@ -417,28 +417,6 @@
           <div class="results-bar saved-results-filters">
             <label class="field"><span>来源批次</span><select id="saved-result-batch"><option value="" disabled selected>请选择批次</option></select></label>
           </div>
-          <form id="saved-result-filter-form" hidden>
-            <div class="results-bar saved-results-filters">
-              <label class="search-control"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="saved-result-search" type="search" maxlength="160" placeholder="搜索 ASIN 或商品标题" aria-label="搜索入选商品"></label>
-              <label class="checkbox-field"><input id="saved-result-duplicates" type="checkbox">仅看跨批次商品</label>
-            </div>
-            <section class="selection-local-filters" aria-labelledby="saved-result-filter-title">
-              <div class="selection-local-filters-heading">
-                <h3 id="saved-result-filter-title"><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>进一步筛选</h3>
-                <button type="button" id="saved-result-filter-add" class="button button-small"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>添加条件</button>
-              </div>
-              <div id="saved-result-filter-conditions" class="selection-local-filter-conditions" role="group" aria-label="结果集筛选条件" hidden></div>
-              <p id="saved-result-filter-and" class="field-note" hidden>商品须同时满足全部条件。</p>
-              <p id="saved-result-filter-error" class="field-note selection-local-filter-error" role="status" hidden></p>
-              <div class="saved-result-filter-footer">
-                <p id="saved-result-filter-status" class="field-note" role="status"></p>
-                <div class="button-group">
-                  <button id="reset-saved-results" type="reset" class="button button-small" disabled>重置</button>
-                  <button id="apply-saved-results" type="submit" class="button button-primary button-small" disabled>筛选</button>
-                </div>
-              </div>
-            </section>
-          </form>
           <section id="saved-result-enrichment" class="saved-traffic-toolbar" aria-labelledby="saved-traffic-heading" hidden>
             <div class="saved-traffic-heading">
               <div>
@@ -460,7 +438,7 @@
             </div>
             <p class="field-note">每个 ASIN 的预计消耗为商品资料最多 2 Credits，分来源得分通常 2 Credits，关键词数最多 5 Credits。卖家信息可在商品详情录入。</p>
             <p id="saved-traffic-estimate" class="field-note saved-traffic-estimate" hidden></p>
-            <p id="saved-traffic-filtered-note" class="field-note">先完成筛选，再补查全部命中商品。</p>
+            <p id="saved-traffic-filtered-note" class="field-note">应用筛选条件后，可批量补查全部命中商品。</p>
             <div id="saved-traffic-job" class="saved-traffic-job" hidden>
               <div>
                 <p id="saved-traffic-progress" class="field-note" role="status"></p>
@@ -479,6 +457,29 @@
             </div>
             <p id="saved-seller-lookup-error" class="notice notice-error" role="alert" hidden></p>
           </section>
+          <form id="saved-result-filter-form" hidden>
+            <div class="results-bar saved-results-filters">
+              <label class="search-control"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="saved-result-search" type="search" maxlength="160" placeholder="搜索 ASIN 或商品标题" aria-label="搜索入选商品"></label>
+              <label class="checkbox-field"><input id="saved-result-duplicates" type="checkbox">仅看跨批次商品</label>
+            </div>
+            <section class="selection-local-filters" aria-labelledby="saved-result-filter-title" aria-describedby="saved-result-filter-help">
+              <div class="selection-local-filters-heading">
+                <h3 id="saved-result-filter-title"><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>进一步筛选</h3>
+                <button type="button" id="saved-result-filter-add" class="button button-small"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>添加条件</button>
+              </div>
+              <p id="saved-result-filter-help" class="field-note">按数值、日期或文字筛选时，只比较已有该字段数据的商品。所需字段缺失时，请先在上方补查。</p>
+              <div id="saved-result-filter-conditions" class="selection-local-filter-conditions" role="group" aria-label="结果集筛选条件" hidden></div>
+              <p id="saved-result-filter-and" class="field-note" hidden>商品须同时满足全部条件。</p>
+              <p id="saved-result-filter-error" class="field-note selection-local-filter-error" role="status" hidden></p>
+              <div class="saved-result-filter-footer">
+                <p id="saved-result-filter-status" class="field-note" role="status"></p>
+                <div class="button-group">
+                  <button id="reset-saved-results" type="reset" class="button button-small" disabled>重置</button>
+                  <button id="apply-saved-results" type="submit" class="button button-primary button-small" disabled>筛选</button>
+                </div>
+              </div>
+            </section>
+          </form>
           <p id="saved-result-error" class="notice notice-error batch-save-error" role="alert" hidden></p>
           <p id="saved-result-export-error" class="notice notice-error batch-save-error" role="alert" hidden></p>
           <p id="saved-result-scroll-note" class="field-note saved-result-scroll-note" hidden>窄屏可左右滑动。— 表示暂无数据。</p>
