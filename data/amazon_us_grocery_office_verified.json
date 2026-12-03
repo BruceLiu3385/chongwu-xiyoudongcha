@@ -1,0 +1,39 @@
+{
+  "16310101": {
+    "16310231": "Beverages",
+    "16318751": "Breads & Bakery",
+    "371460011": "Dairy, Eggs & Plant-Based Alternatives",
+    "2255571011": "Food & Beverage Gifts",
+    "18787303011": "Pantry Staples",
+    "23759921011": "Snacks & Sweets"
+  },
+  "1064954": {
+    "12899801": "Education & Crafts",
+    "1068972": "Envelopes, Mailers & Shipping Supplies",
+    "172574": "Office Electronics",
+    "1069102": "Office Furniture & Accessories",
+    "1068956": "Office Lighting",
+    "1069242": "Office Supplies",
+    "1069254": "Presentation Boards"
+  },
+  "16310231": {
+    "14808787011": "Bottled Beverages, Water & Drink Mixes",
+    "16318031": "Coffee",
+    "16318401": "Tea Beverages"
+  },
+  "16318031": {
+    "2251593011": "Ground Coffee",
+    "2251594011": "Instant Coffee",
+    "14978414011": "Single-Serve Coffee Capsules & Pods"
+  },
+  "1069242": {
+    "1069454": "Calendars, Planners & Organizers",
+    "1069664": "Paper & Printable Media",
+    "1069784": "Writing Supplies & Correction Supplies"
+  },
+  "1069784": {
+    "1069794": "Markers & Highlighters",
+    "12901051": "Pencils",
+    "1069820": "Pens & Pen Refills"
+  }
+}

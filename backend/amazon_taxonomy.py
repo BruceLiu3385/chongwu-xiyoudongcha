@@ -1,19 +1,25 @@
+import argparse
 import io
 import json
+import logging
 import re
 import threading
 from collections import defaultdict, deque
 from pathlib import Path
+from urllib.request import urlopen
 from uuid import uuid4
 from xml.etree import ElementTree
 
-from .config import ROOT
+from .amazon_category_snapshot import SNAPSHOT_URL, snapshot_edges
+from .config import ROOT, local_values, workbench_state_dir
 
 
 MAX_XML_BYTES = 32 * 1024 * 1024
+MAX_SNAPSHOT_BYTES = 24 * 1024 * 1024
 NODE_ID = re.compile(r"[0-9]{1,32}\Z")
 REPORT_URL = "https://developer-docs.amazon/sp-api/docs/report-type-values-browse-tree"
 US_HOME_SOURCE = "https://www.amazon.com/Best-Sellers-Home-Kitchen/zgbs/home-garden"
+US_STOREFRONT_SOURCE = "https://sellermagnet-api.com/amazon-categories/us"
 MARKET_DOMAINS = {
     "US": "com", "CA": "ca", "MX": "com.mx", "BR": "com.br", "UK": "co.uk",
     "DE": "de", "ES": "es", "IT": "it", "FR": "fr", "JP": "co.jp",
@@ -111,13 +117,12 @@ def _report_nodes(raw_xml):
 
 
 class AmazonTaxonomy:
-    """Offline index of Amazon's published roots and optionally imported reports."""
+    """Offline index of Amazon storefront nodes and imported reports."""
 
     def __init__(self, cache_dir=None):
         self._cache_dir = Path(cache_dir) if cache_dir is not None else ROOT / ".local" / "amazon-taxonomy"
         self._seed = json.loads((ROOT / "data" / "amazon_categories.json").read_text(encoding="utf-8"))
-        snapshot = ROOT / "data" / "amazon_us_home_verified.json"
-        self._us_home = json.loads(snapshot.read_text(encoding="utf-8-sig")) if snapshot.is_file() else {}
+        self._us_verified = _verified_us_edges()
         self._trees = {}
         self._lock = threading.RLock()
 
@@ -129,34 +134,60 @@ class AmazonTaxonomy:
     def _file(self, country):
         return self._cache_dir / f"{country}.json"
 
-    def _tree(self, country):
-        if country in self._trees:
-            return self._trees[country]
+    def _base_tree(self, country):
         roots = set()
         nodes = {}
         edges = set()
         edge_names = {}
-        for node_id, name in self._seed["markets"].get(country, []):
+        market_roots = self._seed["markets"].get(country, [])
+        for node_id, name in market_roots:
             nodes[node_id] = {"name": name, "hasChildren": None}
             roots.add(node_id)
+        storefront = {}
         if country == "US":
-            edge_names = self._us_home
-            for parent, children in self._us_home.items():
+            snapshot = self._cache_dir / "US.storefront.json"
+            if snapshot.is_file():
+                try:
+                    with snapshot.open("rb") as report:
+                        storefront = _storefront_edges(report.read(MAX_SNAPSHOT_BYTES + 1), market_roots,
+                                                       self._us_verified)
+                except (OSError, ValueError) as error:
+                    logging.getLogger(__name__).warning("Could not load US storefront categories: %s", error)
+            edge_names = {parent: dict(children) for parent, children in storefront.items()}
+            for parent, children in self._us_verified.items():
+                edge_names.setdefault(parent, {}).update(children)
+            for parent, children in edge_names.items():
                 for node_id, name in children.items():
-                    nodes[node_id] = {"name": name, "hasChildren": None}
+                    nodes.setdefault(node_id, {"name": name, "hasChildren": None})
                     edges.add((parent, node_id))
+        return {"nodes": nodes, "edges": edges, "roots": roots, "edge_names": edge_names,
+                "storefront_parents": storefront.keys()}
+
+    @classmethod
+    def _combine(cls, base, report):
+        if report is None:
+            tree = {**base}
+        else:
+            tree = {**base, "nodes": {**base["nodes"], **report["nodes"]},
+                    "edges": base["edges"] | report["edges"], "roots": base["roots"] | report["roots"]}
+        tree.update(base=base, report=report)
+        cls._index(tree)
+        return tree
+
+    def _tree(self, country):
+        if country in self._trees:
+            return self._trees[country]
+        base = self._base_tree(country)
         file = self._file(country)
-        imported = file.is_file()
-        if imported:
+        report = None
+        if file.is_file():
             try:
                 cache = json.loads(file.read_text(encoding="utf-8"))
-                nodes.update(cache["nodes"])
-                edges.update(tuple(edge) for edge in cache["edges"])
-                roots.update(cache["roots"])
+                report = {"nodes": cache["nodes"], "edges": {tuple(edge) for edge in cache["edges"]},
+                          "roots": set(cache["roots"])}
             except (OSError, ValueError, KeyError, TypeError) as error:
                 raise TaxonomyError("本地 Amazon 类目索引无法读取，请重新检查已导入的文件。", 500) from error
-        tree = {"nodes": nodes, "edges": edges, "roots": roots, "edge_names": edge_names, "imported": imported}
-        self._index(tree)
+        tree = self._combine(base, report)
         self._trees[country] = tree
         return tree
 
@@ -198,7 +229,7 @@ class AmazonTaxonomy:
         with self._lock:
             tree = self._tree(country)
             if not tree["nodes"]:
-                return {"nodes": [], "source": None, "partial": True,
+                return {"nodes": [], "source": None, "partial": True, "parentHasChildren": None,
                         "notice": "本站点需要先导入官方 Amazon Browse Tree Report XML。"}
             if parent in (None, ""):
                 ids = tree["linked_roots"]
@@ -206,24 +237,27 @@ class AmazonTaxonomy:
                 ids = tree["by_parent"].get(parent, ())
             else:
                 raise TaxonomyError("亚马逊类目不在本站点已载入的目录中。", 404)
-            current = tree["nodes"].get(parent, {})
+            parent_has_children = True if parent and ids else tree["nodes"].get(parent, {}).get("hasChildren")
             notice = None
-            if not tree["imported"]:
-                notice = "当前使用公开类目目录。导入官方 Amazon Browse Tree Report XML 可补齐更细层级。"
-            elif parent not in (None, "") and not ids and current.get("hasChildren") is not False:
-                notice = "当前目录缺少该类目的子类目，可导入包含该分支的官方 XML。"
-            elif parent in (None, "") and tree["partial"]:
-                notice = "已载入公开目录与导入的 Amazon 报告。仍可导入其他分支以补齐类目。"
+            if parent in (None, "") and tree["partial"]:
+                notice = ("已加载美国站公开多级类目。缺失分支可在「类目进度」导入官方类目报告补齐。"
+                          if tree["storefront_parents"] else
+                          "部分下级类目可在「类目进度」导入官方 Browse Tree Report XML 补齐。")
+            elif parent and not ids and parent_has_children is not False:
+                notice = "可在「类目进度」导入包含此分支的官方 Browse Tree Report XML。"
             source = self._seed["source"]
-            if tree["imported"]:
+            if tree["report"] is not None:
                 source = REPORT_URL
-            elif country == "US" and parent in self._us_home:
-                source = US_HOME_SOURCE
+            elif parent in tree["storefront_parents"] or (not parent and tree["storefront_parents"]):
+                source = US_STOREFRONT_SOURCE
+            elif country == "US" and parent in self._us_verified:
+                source = US_HOME_SOURCE if parent in {"1055398", "284507"} else _node_url(country, parent)
             return {
                 "nodes": [self._public_node(country, tree, node_id, parent)
                           for node_id in sorted(ids, key=lambda item: self._name(tree, item, parent).casefold())],
                 "source": source,
                 "partial": tree["partial"],
+                "parentHasChildren": parent_has_children,
                 "notice": notice,
             }
 
@@ -257,14 +291,15 @@ class AmazonTaxonomy:
         nodes, edges, roots = _report_nodes(raw_bytes)
         with self._lock:
             current = self._tree(country)
-            tree = {"nodes": {**current["nodes"], **nodes}, "edges": current["edges"] | edges,
-                    "roots": current["roots"] | roots, "edge_names": current["edge_names"], "imported": True}
-            self._index(tree)
+            previous = current["report"] or {"nodes": {}, "edges": set(), "roots": set()}
+            report = {"nodes": {**previous["nodes"], **nodes}, "edges": previous["edges"] | edges,
+                      "roots": previous["roots"] | roots}
+            tree = self._combine(current["base"], report)
             reachable = self._reachable(tree)
             imported_reachable = len(nodes.keys() & reachable)
             if imported_reachable == 0:
                 raise TaxonomyError("该报告缺少可从顶级类目访问的路径，请导入含父级的类目报告。")
-            saved = {"nodes": tree["nodes"], "edges": sorted(tree["edges"]), "roots": sorted(tree["roots"])}
+            saved = {"nodes": report["nodes"], "edges": sorted(report["edges"]), "roots": sorted(report["roots"])}
             target = self._file(country)
             temporary = target.with_name(f"{target.name}.{uuid4().hex}.tmp")
             try:
@@ -278,3 +313,57 @@ class AmazonTaxonomy:
             self._trees[country] = tree
             return {"nodesImported": len(nodes), "nodesAvailable": len(reachable),
                     "unlinked": len(nodes) - imported_reachable, "source": REPORT_URL}
+
+
+def _verified_us_edges():
+    edges = {}
+    for file in sorted((ROOT / "data").glob("amazon_us_*_verified.json")):
+        for parent, children in json.loads(file.read_text(encoding="utf-8-sig")).items():
+            edges.setdefault(parent, {}).update(children)
+    return edges
+
+
+def _storefront_edges(raw, roots, verified):
+    if len(raw) > MAX_SNAPSHOT_BYTES:
+        raise ValueError("US storefront snapshot exceeds the maximum size.")
+    children = snapshot_edges(json.loads(raw), roots, verified_edges=verified)
+    if not children:
+        raise ValueError("US storefront snapshot has no matched category branches.")
+    return children
+
+
+def install_us_storefront(raw, cache_dir):
+    with (ROOT / "data" / "amazon_categories.json").open(encoding="utf-8") as source:
+        roots = json.load(source)["markets"]["US"]
+    children = _storefront_edges(raw, roots, _verified_us_edges())
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    target = cache_dir / "US.storefront.json"
+    temporary = target.with_name(f"{target.name}.{uuid4().hex}.tmp")
+    try:
+        temporary.write_bytes(raw)
+        temporary.replace(target)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return sum(map(len, children.values()))
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Install the cached public US storefront category directory.")
+    parser.add_argument("--file", type=Path, help="Use a downloaded SellerMagnet US.json file.")
+    args = parser.parse_args()
+    cache_dir = workbench_state_dir(local_values()) / "amazon-taxonomy"
+    try:
+        if args.file:
+            with args.file.open("rb") as source:
+                raw = source.read(MAX_SNAPSHOT_BYTES + 1)
+        else:
+            with urlopen(SNAPSHOT_URL, timeout=30) as source:
+                raw = source.read(MAX_SNAPSHOT_BYTES + 1)
+        count = install_us_storefront(raw, cache_dir)
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"Could not install US storefront categories: {error}\n")
+    print(f"Installed {count:,} category links in {cache_dir}. Restart the workbench to reload.")
+
+
+if __name__ == "__main__":
+    main()

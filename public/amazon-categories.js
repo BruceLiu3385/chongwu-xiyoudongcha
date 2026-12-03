@@ -118,10 +118,16 @@
     }
 
     async load(path = this.path, moveFocus = false) {
+      const changedLevel = path.length !== this.path.length || path.some((node, index) => nodeId(node) !== nodeId(this.path[index]));
+      if (changedLevel && !this.showCoverage && this.selected) {
+        this.selected = null;
+        this.onSelect?.(null);
+      }
       this.path = path;
       this.nodes = [];
       this.notice = "";
       this.error = "";
+      this.parentHasChildren = null;
       const version = ++this.version;
       this.loading = Boolean(this.country);
       this.render();
@@ -135,6 +141,7 @@
         if (version !== this.version) return;
         this.nodes = Array.isArray(data.nodes) ? data.nodes.filter(node => nodeId(node) && node.name) : [];
         this.notice = typeof data.notice === "string" ? data.notice : "";
+        if (typeof data.parentHasChildren === "boolean") this.parentHasChildren = data.parentHasChildren;
       } catch (error) {
         if (version !== this.version) return;
         this.error = error.message;
@@ -142,7 +149,12 @@
         if (version === this.version) {
           this.loading = false;
           this.render();
-          if (moveFocus) this.container.querySelector(".amazon-tree-choice, .text-button")?.focus({ preventScroll: true });
+          if (moveFocus) {
+            const focus = this.container.querySelector(".amazon-tree-choice") ||
+              this.container.querySelector(".amazon-tree-pick-current, .amazon-tree-retry") ||
+              this.container.querySelector(".text-button");
+            focus?.focus({ preventScroll: true });
+          }
         }
       }
     }
@@ -198,7 +210,7 @@
         if (node.hasChildren !== false) {
           const next = button("", "icon-button");
           next.setAttribute("aria-label", `展开 ${category.name} 的下级类目`);
-          next.title = "查看下级类目";
+          next.title = node.hasChildren === true ? "查看下级类目" : "尝试查看下级类目";
           next.append(icon("chevron"));
           next.addEventListener("click", () => {
             if (this.showCoverage) this.select(category);
@@ -206,7 +218,7 @@
           });
           row.append(next);
         } else {
-          row.append(element("span", "amazon-tree-expand-spacer"));
+          row.append(element("span", "amazon-tree-leaf", "末级"));
         }
         list.append(row);
       }
@@ -223,6 +235,14 @@
       return result;
     }
 
+    emptyMessage() {
+      if (!this.country) return "选择站点后查看前台类目。";
+      if (!this.path.length) return "此站点暂无可浏览类目。";
+      const canPick = !this.showCoverage && !this.selected;
+      if (this.parentHasChildren === false) return `已到末级类目。${canPick ? "可选择本级加入批次。" : ""}`;
+      return `当前目录缺少此类目的下级。${canPick ? "可选择本级加入批次。" : ""}`;
+    }
+
     render(keepFocus = false) {
       const scrollTop = this.container.querySelector(".amazon-tree-list")?.scrollTop;
       const focusId = this.container.contains(document.activeElement) ? document.activeElement.dataset.nodeId : null;
@@ -232,11 +252,11 @@
       else if (this.error) {
         const error = element("p", "notice notice-error", this.error);
         error.setAttribute("role", "alert");
-        const retry = button("重试");
+        const retry = button("重试", "text-button amazon-tree-retry");
         retry.addEventListener("click", () => void this.load());
         items.push(error, retry);
       } else if (this.nodes.length) items.push(this.renderRows());
-      else items.push(element("p", "amazon-tree-message", this.country ? "当前层级没有可显示的类目。" : "选择站点后查看前台类目。"));
+      else items.push(element("p", "amazon-tree-message", this.emptyMessage()));
       if (this.notice) items.push(element("p", "amazon-tree-note", this.notice));
       if (this.selected && !this.showCoverage) items.push(this.renderSelection());
       this.container.replaceChildren(...items);

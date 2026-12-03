@@ -1,0 +1,60 @@
+{
+  "228013": {
+    "120225786011": "Air Tools",
+    "551240": "Building Supplies",
+    "495266": "Electrical",
+    "511228": "Hardware",
+    "3754161": "Kitchen & Bath Fixtures",
+    "495224": "Lighting & Ceiling Fans",
+    "553244": "Measuring & Layout Tools",
+    "228899": "Paint, Wall Treatments & Supplies",
+    "13749581": "Plumbing",
+    "328182011": "Power & Hand Tools",
+    "3180231": "Safety & Security",
+    "13400631": "Storage & Home Organization"
+  },
+  "511228": {
+    "3755001": "Bathroom Hardware",
+    "2380871011": "Cabinet Hardware",
+    "511276": "Door Hardware & Locks",
+    "2380872011": "Furniture Hardware",
+    "511364": "Gate Hardware",
+    "517828": "Window Hardware"
+  },
+  "2380871011": {
+    "511238": "Cabinet & Furniture Drawer Slides",
+    "511240": "Cabinet & Furniture Hinges",
+    "511246": "Cabinet & Furniture Knobs",
+    "511260": "Cabinet & Furniture Pulls"
+  },
+  "2972638011": {
+    "553632": "Backyard Birding & Wildlife",
+    "4619352011": "Farm & Ranch",
+    "3610851": "Gardening",
+    "552808": "Generators & Portable Power",
+    "553760": "Grills & Outdoor Cooking",
+    "551242": "Mowers & Outdoor Power Tools",
+    "553788": "Outdoor Décor",
+    "13638732011": "Outdoor Heating",
+    "553824": "Patio Furniture & Accessories",
+    "553844": "Pest Control",
+    "1272941011": "Pools, Hot Tubs & Supplies",
+    "3043471": "Snow Removal"
+  },
+  "3610851": {
+    "128061011": "Gardening Hand Tools",
+    "3480694011": "Gardening Pots, Planters & Accessories",
+    "553958": "Lawn & Garden Watering Equipment",
+    "3480662011": "Plants, Seeds & Bulbs",
+    "3752871": "Soils, Mulches & Planting Media"
+  },
+  "553958": {
+    "13400231": "Automatic Irrigation Equipment",
+    "553962": "Garden Hose Connectors & Accessories",
+    "553972": "Garden Hose Nozzles",
+    "553966": "Garden Hoses",
+    "553974": "Lawn & Garden Sprinklers",
+    "3753741": "Watering Cans",
+    "553988": "Watering Timers"
+  }
+}

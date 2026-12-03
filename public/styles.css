@@ -606,7 +606,8 @@ a.batch-list-name:hover { color: var(--brand-deep); text-decoration: underline; 
 .amazon-tree-choice:hover { background: #f1f4f0; }
 .amazon-tree-entry.is-selected .amazon-tree-choice:hover { background: #fae2d8; }
 .amazon-tree-name { overflow-wrap: anywhere; }
-.amazon-tree-entry .icon-button, .amazon-tree-expand-spacer { width: 30px; height: 30px; }
+.amazon-tree-entry .icon-button { width: 30px; height: 30px; }
+.amazon-tree-leaf { min-width: 30px; color: var(--quiet); font-size: 11px; text-align: center; }
 .amazon-tree-entry .icon-button .icon { width: 13px; height: 13px; }
 .amazon-tree-message { color: var(--muted); padding: 7px 4px; font-size: 12px; }
 .amazon-tree-note { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }

@@ -37,7 +37,9 @@ Windows 也可以运行 `./start.ps1`。脚本优先使用项目 `.venv` 的 Pyt
 
 第一步「运行初筛」把近 30 天自然流量得分占比、价格、星级和评分数一并交给西柚。候选来源使用批次类目的标题词，缺少可用标题词时从该站点取样。西柚按近 30 天预估销量降序返回，扫描上限控制本轮读取数量。页面展示初筛结果及实际 Credits，亚马逊类目归属可在第二步核验。[西柚类目说明](https://knowledge.xydc.com/faqs-product/) · [西柚 MCP 计费](https://platform.xydc.com/docs/billing)
 
-在「类目进度」按站点及批次逐级查看具体节点的状态，或者切换到全部批次查看历史。类目按「批次 + 站点 + 类目 ID」独立统计。新批次可以添加同一个类目并重新筛选，父类和子类也各有自己的进度。每次记录涵盖该次核验过的候选样本。内置 10 个站点的官方顶级类目，以及美国站 Home & Kitchen 已核对的分支。更深或没有内置目录的站点可在「类目进度」导入该站点的官方 Browse Tree XML。[亚马逊官方类目](https://docs.business.amazon.com/docs/product-search-api-categories) · [美国站 Home & Kitchen](https://www.amazon.com/Best-Sellers-Home-Kitchen/zgbs/home-garden) · [官方类目报告](https://developer-docs.amazon/sp-api/docs/report-type-values-browse-tree)
+在「类目进度」按站点及批次逐级查看具体节点的状态，或者切换到全部批次查看历史。类目按「批次 + 站点 + 类目 ID」独立统计。新批次可以添加同一个类目并重新筛选，父类和子类也各有自己的进度。每次记录涵盖该次核验过的候选样本。
+
+工作台内置 10 个站点的官方顶级类目和部分已核对的美国站分支。运行 `python -m backend.amazon_taxonomy` 并重启工作台，可安装或更新美国站公开多级目录。目录下载后保存在当前环境的数据目录，浏览类目时从本地读取。已有目录文件可用 `--file <US.json>` 安装。缺少子类目的分支和其他站点可在「类目进度」导入本站点的官方 Browse Tree Report XML。美国站目录加载和浏览均不消耗西柚 Credits。[亚马逊官方类目](https://docs.business.amazon.com/docs/product-search-api-categories) · [美国站公开类目目录](https://sellermagnet-api.com/blog/amazon-category-ids-bestsellers-api) · [官方类目报告](https://developer-docs.amazon/sp-api/docs/report-type-values-browse-tree)
 
 - 第二步可分别勾选近 30 天订单量、大类 BSR、亚马逊类目路径、两期流量得分和商品基础信息。「补查勾选商品」每次最多选择 100 个。「补查全部初筛商品」覆盖本批次当前类目下历次初筛通过的商品，按 ASIN 去重，只查询所选项目的缺失数据。已有数据可复用，结果写回对应商品记录，页面显示补查进度和实际 Credits。
 - 补查进度显示全部所选数据查齐的商品数，以及各项目的待查范围、已取得、已查无可用数据、未完成和其他查询状态。点击项目可按 ASIN 查看明细。较早的运行按保存的汇总和错误明细显示，无法还原的状态标为「旧记录待确认」。进度区也显示当前商品、已耗时和预计剩余时间。
