@@ -1625,11 +1625,11 @@
     byId("saved-results-prev").disabled = loading || state.resultsPage <= 1;
     byId("saved-results-next").disabled = loading || state.resultsPage * state.resultsPageSize >= resultsTotal;
     const exportButton = byId("export-saved-results");
-    const ready = Boolean(resultsBatch && resultsTotal > 0 && filtered && !dirty && !loading &&
+    const ready = Boolean(resultsBatch && resultsTotal > 0 && !dirty && !loading &&
       loadedResultFilters === appliedResultFilters);
     exportButton.disabled = !ready || Boolean(state.resultsExport);
     exportButton.querySelector("span").textContent = state.resultsExport ? "正在导出…" : "筛选结果导出excel(含图)";
-    window.savedTraffic?.setFilteredScope(ready ? {
+    window.savedTraffic?.setFilteredScope(ready && filtered ? {
       total: resultsTotal,
       criteria: {
         batchId: resultsBatch,

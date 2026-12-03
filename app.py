@@ -605,12 +605,10 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
             raise ValueError("结果集搜索条件无效。")
         return query.strip(), duplicates, parse_selection_filters(raw_filters)
 
-    def selected_result_filters(*, exporting=False):
+    def selected_result_filters():
         batch_id = required_result_batch(request.args.get("batchId"))
         query, duplicates, filters = result_filter_values(
             request.args.get("query", ""), request.args.get("duplicates") == "1", request.args.get("filters"))
-        if exporting and not (query or duplicates or filters):
-            raise ValueError("请添加条件并筛选后再导出。")
         return query, batch_id, duplicates, filters
 
     @app.get("/api/selections")
@@ -626,14 +624,16 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
 
     @app.get("/api/selections/export.csv")
     def export_selections():
-        query, batch_id, duplicates, filters = selected_result_filters(exporting=True)
+        query, batch_id, duplicates, filters = selected_result_filters()
+        if not (query or duplicates or filters):
+            raise ValueError("请添加条件并筛选后再导出。")
         with closing(batches.export_selections(query, batch_id, duplicates, filters=filters)) as rows:
             output, size = make_selection_csv(rows)
         return selection_download(output, size, "text/csv", "csv")
 
     @app.get("/api/selections/export.xlsx")
     def export_selections_xlsx():
-        query, batch_id, duplicates, filters = selected_result_filters(exporting=True)
+        query, batch_id, duplicates, filters = selected_result_filters()
         with closing(batches.export_selections(query, batch_id, duplicates, filters=filters)) as rows:
             results = list(rows)
         output, size = make_selection_xlsx(results)
