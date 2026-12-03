@@ -24,6 +24,8 @@ const selectionColumns = [
   { key: "adKeywords", sort: "adKeywords", period: "近 7 天", label: "广告词数" },
   { key: "sales", sort: "sales", period: "近 30 天", label: "订单量", divider: true },
   { key: "bsr", sort: "bsr", label: "大类 BSR", note: row => [row.bsrCategory, row.bsrDate].filter(Boolean).join(" · ") },
+  { key: "smallBsr", sort: "smallBsr", label: "小类 BSR",
+    note: row => [row.smallBsrCategory, row.smallBsrDate].filter(Boolean).join(" · ") },
   { key: "marketSales", sort: "marketSales", period: "近 30 天", label: "西柚预估销量" },
   { filterKey: "amazonCategoryPath", label: "亚马逊前台类目路径", value: amazonCategoryPathText, text: true },
   { filterKey: "trafficWindows", label: "两期流量统计日期", value: row => windowText(row.windows), text: true,
@@ -35,6 +37,7 @@ const resultFilterFields = [
   { key: "price", label: "商品价格", type: "number", read: row => row.price },
   { key: "stars", label: "星级", type: "number", read: row => row.stars },
   { key: "ratings", label: "评分数", type: "number", read: row => row.ratings },
+  { key: "smallBsrCategory", label: "小类 BSR 所属类目", type: "text", read: row => row.smallBsrCategory },
   ...selectionColumns.map(column => ({
     key: column.sort || column.filterKey,
     label: [column.period, column.label].filter(Boolean).join(" "),
@@ -43,6 +46,14 @@ const resultFilterFields = [
   })),
 ];
 const resultFilterByKey = new Map(resultFilterFields.map(field => [field.key, field]));
+const savedResultFilterFields = [
+  ...resultFilterFields,
+  { key: "country", label: "站点", type: "text" },
+  { key: "listingDate", label: "上架日期", type: "date" },
+  { key: "brand", label: "品牌", type: "text" },
+  { key: "seller", label: "卖家", type: "text" },
+  { key: "fulfillmentType", label: "配送方式", type: "text" },
+];
 const state = {
   view: "selection",
   catalog: [],
@@ -1055,6 +1066,7 @@ function downloadScreenRows(rows, id) {
   const keys = {
     asin: "ASIN", title: "商品标题", url: "商品链接", price: "价格", stars: "星级", ratings: "评分数", sales: "近 30 天订单量",
     marketSales: "近 30 天西柚预估销量", bsr: "大类 BSR", bsrCategory: "BSR 所属大类", bsrDate: "BSR 数据日期",
+    smallBsr: "小类 BSR", smallBsrCategory: "BSR 所属小类", smallBsrDate: "小类 BSR 数据日期",
     amazonScopeStatus: "前台类目核验", amazonCategoryPath: "前台类目路径",
     marketOrganicRatio: "近 30 天自然占比", organicScore: "近 7 天自然得分",
     priorOrganicScore: "前 7 天自然得分", organicRatio: "近 7 天自然占比",
@@ -1119,7 +1131,100 @@ async function showRunConditions(runId, asin) {
   }
 }
 
-function showProduct(row, preliminary = row.preliminary === true, discoveryOnly = false) {
+function productFacts(row) {
+  const info = row.productInfo || {};
+  return {
+    listingDate: info.listingDate || row.listingDate || "",
+    brand: info.brand || row.brand || "",
+    seller: info.seller || row.seller || null,
+    fulfillmentType: info.fulfillmentType || row.fulfillmentType || "",
+  };
+}
+
+function sellerEditor(row, seller, refreshResults) {
+  const section = node("section", "seller-editor");
+  const toggle = node("button", "button button-small", seller?.name ? "编辑卖家信息" : "录入卖家");
+  toggle.id = "seller-editor-toggle";
+  toggle.type = "button";
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-controls", "seller-editor-form");
+  const form = node("form", "seller-editor-form");
+  form.id = "seller-editor-form";
+  form.hidden = true;
+  const fields = node("div", "seller-editor-fields");
+  for (const [name, title, value, type, maxLength] of [
+    ["name", "卖家名称", seller?.name, "text", 160],
+    ["sellerId", "卖家 ID（选填）", seller?.id, "text", 80],
+    ["url", "卖家链接（选填）", seller?.url, "url", 500],
+    ["shippedBy", "发货方（选填）", seller?.shippedBy, "text", 160],
+    ["observedAt", "核验日期（选填）", seller?.source === "manual" ? seller.observedAt : "", "date"],
+  ]) {
+    const label = node("label", "field", title);
+    const input = node("input");
+    input.name = name;
+    input.type = type;
+    input.value = value || "";
+    if (maxLength) input.maxLength = maxLength;
+    if (name === "name") input.required = true;
+    label.append(input);
+    fields.append(label);
+  }
+  const error = node("p", "notice notice-error");
+  error.hidden = true;
+  error.setAttribute("role", "alert");
+  const actions = node("div", "button-group");
+  const cancel = node("button", "button button-small", "取消");
+  cancel.type = "button";
+  const save = node("button", "button button-primary button-small", "保存卖家信息");
+  save.type = "submit";
+  actions.append(save, cancel);
+  form.append(fields, error, actions);
+  function toggleForm(open) {
+    form.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    (open ? form.elements.namedItem("name") : toggle).focus();
+  }
+  toggle.addEventListener("click", () => toggleForm(form.hidden));
+  cancel.addEventListener("click", () => toggleForm(false));
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (save.disabled) return;
+    const body = { country: row.country, asin: row.asin };
+    for (const [key, raw] of new FormData(form)) {
+      const value = String(raw).trim();
+      if (value) body[key] = value;
+    }
+    if (!body.name) {
+      error.textContent = "请输入卖家名称。";
+      error.hidden = false;
+      return;
+    }
+    error.hidden = true;
+    save.disabled = true;
+    cancel.disabled = true;
+    save.textContent = "正在保存…";
+    try {
+      const data = await request("/api/selections/seller-details", { method: "POST", body });
+      if (form.isConnected && byId("detail-dialog").open) {
+        showProduct({ ...row, productInfo: { ...(row.productInfo || {}), seller: data.seller } },
+          row.preliminary === true, false, { refreshResults });
+        byId("seller-editor-toggle")?.focus();
+      }
+      void refreshResults();
+    } catch (failure) {
+      error.textContent = failure.message;
+      error.hidden = false;
+    } finally {
+      save.disabled = false;
+      cancel.disabled = false;
+      save.textContent = "保存卖家信息";
+    }
+  });
+  section.append(toggle, form);
+  return section;
+}
+
+function showProduct(row, preliminary = row.preliminary === true, discoveryOnly = false, { refreshResults } = {}) {
   const children = [];
   const path = amazonCategoryPathText(row);
   const dates = windowText(row.windows);
@@ -1136,6 +1241,9 @@ function showProduct(row, preliminary = row.preliminary === true, discoveryOnly 
     ["大类 BSR", row.bsr == null && discoveryOnly && !row.enrichment?.bsrAt ? "待补查" : number(row.bsr)],
     ...(row.bsrCategory ? [["BSR 所属大类", row.bsrCategory]] : []),
     ...(row.bsrDate ? [["BSR 数据日期", row.bsrDate]] : []),
+    ["小类 BSR", row.smallBsr == null && discoveryOnly && !Array.isArray(row.smallBsrRanks) ? "待补查" : number(row.smallBsr)],
+    ...(row.smallBsrCategory ? [["BSR 所属小类", row.smallBsrCategory]] : []),
+    ...(row.smallBsrDate ? [["小类 BSR 数据日期", row.smallBsrDate]] : []),
     ...(row.marketSales == null ? [] : [["西柚近 30 天预估销量", number(row.marketSales)]]),
     ...(row.marketOrganicRatio == null ? [] : [["近 30 天自然流量得分占比", percent(row.marketOrganicRatio)]]),
     ["自然流量得分（近 7 天 / 前 7 天）", number(row.organicScore) + " / " + number(row.priorOrganicScore)],
@@ -1161,16 +1269,37 @@ function showProduct(row, preliminary = row.preliminary === true, discoveryOnly 
     children.push(link);
   }
   if (row.reason) children.push(node("p", "notice notice-warning", Array.isArray(row.reason) ? row.reason.join("、") : String(row.reason)));
-  if (row.productInfo) {
-    const info = row.productInfo;
+  const ranks = Array.isArray(row.smallBsrRanks) ? row.smallBsrRanks : [];
+  if (ranks.length > 1) {
+    children.push(node("h2", "", "各小类 BSR"), detailList(ranks.map(item => [item.category || item.categoryId,
+      [number(item.rank), item.date].filter(Boolean).join(" · ")])));
+  }
+  const { listingDate, brand, seller, fulfillmentType } = productFacts(row);
+  if (row.productInfo || refreshResults) {
+    const info = row.productInfo || {};
+    const sellerValue = seller?.name || (seller?.status === "noData" ? "暂无数据" : "待核验");
+    const sellerSource = { manual: "人工核验", sellersprite: "卖家精灵" }[seller?.source];
     children.push(node("h2", "", "补查的商品基础信息"), detailList([
-      ["标题", info.title || "—"],
-      ["价格", [number(info.price), info.currency].filter(Boolean).join(" ")],
-      ["星级 / 评分数", number(info.stars) + " / " + number(info.ratings)],
-      ...(info.brand ? [["品牌", info.brand]] : []),
-      ...(info.fulfillmentType ? [["配送方式", info.fulfillmentType]] : []),
-      ...(row.enrichment?.productInfoAt ? [["查询时间", formatDate(row.enrichment.productInfoAt)]] : []),
+      ...(info.title ? [["标题", info.title]] : []),
+      ...(info.price != null ? [["价格", [number(info.price), info.currency].filter(Boolean).join(" ")]] : []),
+      ...(info.stars != null || info.ratings != null ? [["星级 / 评分数", number(info.stars) + " / " + number(info.ratings)]] : []),
+      ["上架日期", listingDate || "—"], ["品牌", brand || "—"], ["配送方式", fulfillmentType || "—"],
+      ...(refreshResults || seller?.name ? [["卖家", sellerValue]] : []),
+      ...(seller?.id ? [["卖家 ID", seller.id]] : []),
+      ...(seller?.shippedBy ? [["发货方", seller.shippedBy]] : []),
+      ...(sellerSource ? [["卖家信息来源", [sellerSource, seller.observedAt].filter(Boolean).join(" · ")]] : []),
+      ...(info.queriedAt || row.enrichment?.productInfoAt ? [["查询时间", formatDate(info.queriedAt || row.enrichment.productInfoAt)]] : []),
     ]));
+    if (info.error) children.push(node("p", "notice notice-warning", info.error));
+    const sellerUrl = safeHttps(seller?.url);
+    if (sellerUrl) {
+      const link = node("a", "button button-small", "打开卖家页面");
+      link.href = sellerUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      children.push(link);
+    }
+    if (refreshResults) children.push(sellerEditor(row, seller, refreshResults));
   }
   showDialog(row.asin || "商品详情", children);
 }
@@ -1694,8 +1823,10 @@ window.addEventListener("hashchange", () => {
   if (selectionImageDialog.open) selectionImageDialog.close();
 });
 window.batchScreen = { openRun: openBatchRun, reset: resetScreenBatch, setCountry: setScreenCountry,
-  refreshRun: refreshBatchRun, showProduct, showRunConditions, showPassedProducts, productImage,
-  downloadCsv: (value, filename) => download(value, filename, "text/csv;charset=utf-8") };
+  refreshRun: refreshBatchRun, showProduct, showRunConditions, showPassedProducts, productImage, productFacts,
+  downloadCsv: (value, filename) => download(value, filename, "text/csv;charset=utf-8"),
+  downloadWorkbook: (value, filename) => download(value, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") };
+window.savedResultFilters?.init(savedResultFilterFields, window.batchWorkbench.scheduleSavedResultsFilter);
 window.workbenchAuth.init(() => {
   showView();
   if (window.workbenchAuth.isAdmin()) void loadCatalog();

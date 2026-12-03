@@ -2,7 +2,7 @@ import json
 import re
 import uuid
 from collections import defaultdict
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from datetime import timezone
 
 from .amazon_coverage import decode_category, ensure_amazon_tables, read_batch_bindings, read_coverage, save_binding
@@ -15,6 +15,8 @@ from .batch_hits import (
 )
 from .category_filters import ensure_category_filter_tables, read_category_filters, save_category_filters
 from .screening import AMAZON_SCOPE_CHECKPOINT, COUNTRIES, amazon_scope_resume_indices
+from .product_details import product_aliases, product_info
+from .selection_filters import matches_selection
 from .storage import json_value, public_run
 
 
@@ -271,13 +273,17 @@ def selection_products(cursor, records):
         if row["category_json"]:
             source["amazonCategory"] = json.loads(row["category_json"])
         source_batches[row["country"], row["asin"]].append(source)
-    return [
-        {**json.loads(row["snapshot_json"]), "asin": row["asin"], "country": row["country"],
-         "selectedAt": as_iso(row["selected_at"]), "batches": source_batches[row["country"], row["asin"]],
-         "batchAppearances": batches[row["asin"]],
-         "trafficDetails": json.loads(row["details_json"]) if row["details_json"] else None}
-        for row in records
-    ]
+    products = []
+    for row in records:
+        snapshot = json.loads(row["snapshot_json"])
+        details = json.loads(row["details_json"] or "{}")
+        product = product_info(snapshot, details)
+        traffic = {key: details[key] for key in ("scores", "keywordCounts") if key in details}
+        products.append({**snapshot, **product_aliases(product), "asin": row["asin"], "country": row["country"],
+                         "selectedAt": as_iso(row["selected_at"]), "batches": source_batches[row["country"], row["asin"]],
+                         "batchAppearances": batches[row["asin"]], "productInfo": product,
+                         "trafficDetails": traffic or None})
+    return products
 
 
 class BatchStore:
@@ -564,7 +570,16 @@ class BatchStore:
             """, [(batch_id, asin, batch["country"], run_id, json_value(matched[asin])) for asin in selected])
         return {"added": added, "alreadySaved": len(selected) - added}
 
-    def list_selections(self, query, page, page_size, batch_id=None, duplicates=False):
+    def list_selections(self, query, page, page_size, batch_id=None, duplicates=False, *, filters=()):
+        if filters:
+            start = (page - 1) * page_size
+            total, rows = 0, []
+            with closing(self.export_selections(query, batch_id, duplicates, filters=filters)) as matched:
+                for row in matched:
+                    if start <= total < start + page_size:
+                        rows.append(row)
+                    total += 1
+            return {"rows": rows, "total": total, "page": page, "pageSize": page_size}
         scope, arguments = selection_scope(query, batch_id, duplicates)
         with transaction(self.database) as cursor:
             cursor.execute("SELECT COUNT(*) AS total " + scope, arguments)
@@ -574,7 +589,7 @@ class BatchStore:
             rows = selection_products(cursor, cursor.fetchall())
         return {"rows": rows, "total": total, "page": page, "pageSize": page_size}
 
-    def export_selections(self, query, batch_id=None, duplicates=False):
+    def export_selections(self, query, batch_id=None, duplicates=False, *, filters=()):
         chunk_size = 500
         with self.database.session() as cursor:
             # Every chunk and its source batches must see the same result set.
@@ -585,7 +600,9 @@ class BatchStore:
                 scope, arguments = selection_scope(query, batch_id, duplicates, before_id)
                 cursor.execute(SELECTION_COLUMNS + scope + " ORDER BY s.id DESC LIMIT %s", (*arguments, chunk_size))
                 records = cursor.fetchall()
-                yield from selection_products(cursor, records)
+                for row in selection_products(cursor, records):
+                    if matches_selection(row, filters):
+                        yield row
                 if len(records) < chunk_size:
                     return
                 before_id = records[-1]["id"]

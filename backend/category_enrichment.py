@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from .batches import active_category_enrichment, as_iso, transaction
 from .enrichment import (
+    BSR_FIELDS,
     MARKERS,
     ORGANIC_SCORES,
     SOURCE_SCORES,
@@ -11,7 +12,10 @@ from .enrichment import (
     _options,
     _pending_lookups,
     enrichment_query_dates,
+    has_bsr_details,
+    keep_existing_main_bsr,
     require_enrichment_sources,
+    saved_bsr_patches,
 )
 from .storage import json_value, public_run
 
@@ -24,7 +28,7 @@ CANDIDATES = """
 """
 SNAPSHOT_FIELDS = {
     "orders": ("sales",),
-    "bsr": ("bsr", "bsrCategory", "bsrDate"),
+    "bsr": BSR_FIELDS,
     "traffic": (*SOURCE_SCORES, "total", "priorTotal", "organicRatio", "priorOrganicRatio", "organicKeywords", "adKeywords"),
     "productInfo": ("productInfo",),
     "trafficSources": ("windows", "trafficSources"),
@@ -32,12 +36,12 @@ SNAPSHOT_FIELDS = {
 
 
 def _known(row, kind):
+    if kind == "bsr":
+        return has_bsr_details(row)
     if (row.get("enrichment") or {}).get(MARKERS[kind]):
         return True
     if kind == "orders":
         return row.get("sales") is not None
-    if kind == "bsr":
-        return row.get("bsr") is not None
     if kind == "traffic":
         return all(row.get(key) is not None for key in ORGANIC_SCORES)
     if kind == "productInfo":
@@ -46,12 +50,13 @@ def _known(row, kind):
 
 
 def _merge(target, patch):
+    patch = keep_existing_main_bsr(target, patch)
     markers = {**(target.get("enrichment") or {}), **patch.get("enrichment", {})}
     target.update(patch, enrichment=markers)
 
 
 def _copy_field(row, kind, observed_at):
-    patch = {name: row.get(name) for name in SNAPSHOT_FIELDS[kind]}
+    patch = {name: row.get(name) for name in SNAPSHOT_FIELDS[kind] if kind != "bsr" or name in row}
     marker = MARKERS[kind]
     patch["enrichment"] = {marker: (row.get("enrichment") or {}).get(marker) or observed_at}
     return patch
@@ -136,8 +141,12 @@ class CategoryEnrichment:
             cached = plan.seed(options)
             pending = _pending_lookups(plan.products, plan.products, options)
             needed = set().union(*pending.values())
+            cached_bsr = saved_bsr_patches(cursor, category["country"], pending["bsr"],
+                                          {asin: tuple(row for _, row, _ in plan.occurrences[asin])
+                                           for asin in pending["bsr"]},
+                                          (row["run_id"] for row in records), batch_id=batch_id, node_id=node_id)
             require_enrichment_sources(category["country"], pending, rest_available=rest_available,
-                                       mcp_available=mcp_available)
+                                        mcp_available=mcp_available, cached_bsr=cached_bsr)
             self._write(cursor, cached)
             if not needed:
                 return None, None
@@ -148,6 +157,8 @@ class CategoryEnrichment:
                        "asins": [asin for asin in plan.products if asin in needed], "pending": pending,
                        "sourceRunIds": list(dict.fromkeys(row["run_id"] for row in records if row["asin"] in needed)),
                        **enrichment_query_dates(pending, plan.products, plan.observed_at)}
+            if cached_bsr:
+                payload["cachedBsr"] = cached_bsr
             category_name = (json.loads(category["category_json"]) or {}).get("name") or node_id
             title = f"类目批量补查 · {category_name} · {len(needed)} 个 ASIN"[:160]
             cursor.execute("""

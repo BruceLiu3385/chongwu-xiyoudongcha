@@ -269,7 +269,7 @@
               <h3 id="batch-enrich-heading">第 2 步 · 按需补查</h3>
               <div class="batch-enrich-options" role="group" aria-label="选择补查内容">
                 <label class="checkbox-field"><input type="checkbox" id="enrich-orders">近 30 天订单量</label>
-                <label class="checkbox-field"><input type="checkbox" id="enrich-bsr">大类 BSR</label>
+                <label class="checkbox-field"><input type="checkbox" id="enrich-bsr">大类与小类 BSR</label>
                 <label class="checkbox-field"><input type="checkbox" id="enrich-category-path" aria-describedby="batch-enrich-path-note"><span>亚马逊类目路径<span class="batch-enrich-cost-warning">（费钱慎用）</span></span></label>
                 <label class="checkbox-field"><input type="checkbox" id="enrich-traffic">两期自然流量得分</label>
                 <label class="checkbox-field"><input type="checkbox" id="enrich-info">商品基础信息</label>
@@ -412,17 +412,29 @@
         <article class="card results-card saved-results">
           <div class="card-heading results-heading">
             <div><h2>已入选商品</h2><p id="saved-result-count" class="field-note" aria-live="polite"></p></div>
-            <button id="export-saved-results" type="button" class="button button-small" aria-label="导出 CSV（当前筛选的全部商品）" disabled><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>导出 CSV</span></button>
+            <button id="export-saved-results" type="button" class="button button-small" aria-label="导出 Excel（当前筛选的全部商品，含图片）" disabled><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>导出 Excel（含图）</span></button>
           </div>
           <div class="results-bar saved-results-filters">
             <label class="search-control"><svg class="icon"><use href="#i-search"/></svg><input id="saved-result-search" type="search" maxlength="160" placeholder="搜索 ASIN 或商品标题" aria-label="搜索入选商品"></label>
             <label class="field"><span>来源批次</span><select id="saved-result-batch"><option value="">全部批次</option></select></label>
             <label class="checkbox-field"><input id="saved-result-duplicates" type="checkbox">仅看跨批次商品</label>
           </div>
+          <section class="selection-local-filters" aria-labelledby="saved-result-filter-title">
+            <div class="selection-local-filters-heading">
+              <h3 id="saved-result-filter-title"><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>进一步筛选</h3>
+              <div class="button-group">
+                <button type="button" id="saved-result-filter-add" class="button button-small"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>添加条件</button>
+                <button type="button" id="saved-result-filter-reset" class="button button-small" disabled>重置</button>
+              </div>
+            </div>
+            <div id="saved-result-filter-conditions" class="selection-local-filter-conditions" role="group" aria-label="结果集筛选条件" hidden></div>
+            <p id="saved-result-filter-and" class="field-note" hidden>商品须同时满足全部条件。</p>
+            <p id="saved-result-filter-error" class="field-note selection-local-filter-error" role="status" hidden></p>
+          </section>
           <section class="saved-traffic-toolbar" aria-labelledby="saved-traffic-heading">
             <div class="saved-traffic-heading">
               <div>
-                <h3 id="saved-traffic-heading">分来源流量详情</h3>
+                <h3 id="saved-traffic-heading">补查入选商品</h3>
                 <p id="saved-traffic-selected" class="field-note" role="status">勾选要查询的入选商品。</p>
               </div>
               <div class="button-group">
@@ -430,11 +442,12 @@
                 <button id="saved-traffic-start" type="button" class="button button-primary button-small" disabled>补查勾选商品</button>
               </div>
             </div>
-            <div class="saved-traffic-options" role="group" aria-label="分来源补查项目">
+            <div class="saved-traffic-options" role="group" aria-label="结果集补查项目">
+              <label class="checkbox-field"><input id="saved-traffic-product" type="checkbox">上架日期、品牌与配送方式</label>
               <label class="checkbox-field"><input id="saved-traffic-scores" type="checkbox">两期流量得分</label>
               <label class="checkbox-field"><input id="saved-traffic-keywords" type="checkbox">近 7 天关键词数</label>
             </div>
-            <p class="field-note">查询 OR、AC、SP、SB、SBV。得分通常为 2 Credits / ASIN，关键词数预计最多 5 Credits / ASIN。</p>
+            <p class="field-note">每个 ASIN 的预计消耗为商品资料最多 2 Credits，分来源得分通常 2 Credits，关键词数最多 5 Credits。卖家信息可在商品详情录入。</p>
             <p id="saved-traffic-estimate" class="field-note saved-traffic-estimate" hidden></p>
             <div id="saved-traffic-job" class="saved-traffic-job" hidden>
               <div>
@@ -445,6 +458,14 @@
               <button id="saved-traffic-stop" type="button" class="button button-small" hidden>终止补查</button>
             </div>
             <p id="saved-traffic-error" class="notice notice-error" role="alert" hidden></p>
+            <div id="saved-seller-lookup" class="saved-traffic-job" hidden>
+              <div>
+                <p id="saved-seller-lookup-note" class="field-note"></p>
+                <p id="saved-seller-lookup-status" class="field-note" role="status" hidden></p>
+              </div>
+              <button id="saved-seller-lookup-start" type="button" class="button button-small" disabled>用卖家精灵查卖家</button>
+            </div>
+            <p id="saved-seller-lookup-error" class="notice notice-error" role="alert" hidden></p>
           </section>
           <p id="saved-result-error" class="notice notice-error batch-save-error" role="alert" hidden></p>
           <p id="saved-result-export-error" class="notice notice-error batch-save-error" role="alert" hidden></p>

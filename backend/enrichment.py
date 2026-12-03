@@ -5,9 +5,9 @@ from uuid import uuid4
 
 from .batches import active_category_enrichment, as_iso, normalize_asins, transaction
 from .enrichment_outcomes import read_field_outcomes, write_field_outcomes
+from .enrichment_recovery import EnrichmentJournal
 from .screening import (
     _entity_map,
-    _latest_bsr,
     _number,
     _read,
     _read_amazon_category,
@@ -17,6 +17,7 @@ from .screening import (
     _traffic_details,
     amazon_category_ids,
     apply_traffic_snapshot,
+    bsr_fields,
 )
 from .storage import json_value
 from .xiyou import EnrichmentCancelled
@@ -36,6 +37,9 @@ FIELDS = {"title": "title", "currency": "currency", "smallPicUrl": "imageUrl",
 ORGANIC_SCORES = ("organicScore", "priorOrganicScore")
 SOURCE_SCORES = (*ORGANIC_SCORES, "advertising", "priorAdvertising")
 FIELD_OUTCOME_STATES = ("available", "noData", "failed", "unconfirmed", "skipped")
+MAIN_BSR_FIELDS = ("bsr", "bsrCategory", "bsrDate")
+BSR_FIELDS = (*MAIN_BSR_FIELDS, "smallBsr", "smallBsrCategory", "smallBsrCategoryId",
+              "smallBsrDate", "smallBsrRanks")
 
 
 class EnrichmentConflict(Exception):
@@ -76,6 +80,82 @@ def _product_info(entity):
     return details
 
 
+def has_bsr_details(row):
+    small_ranks = row.get("smallBsrRanks")
+    return isinstance(small_ranks, list) and (row.get("bsr") is not None or bool(small_ranks))
+
+
+def keep_existing_main_bsr(row, patch):
+    if "smallBsrRanks" in patch and row.get("bsr") is not None:
+        return {key: value for key, value in patch.items() if key not in MAIN_BSR_FIELDS}
+    return patch
+
+
+def _bsr_request(country, asin, reference):
+    end = reference - timedelta(days=1)
+    return {"asin": asin, "country": country, "startDate": (end - timedelta(days=9)).isoformat(),
+            "endDate": end.isoformat()}
+
+
+def saved_bsr_patches(cursor, country, asins, sources, parent_ids, *, batch_id=None, node_id=None):
+    """Upgrade previously saved ranks only from their matching successful raw results."""
+    anchors = {}
+    for asin in asins:
+        ranks = {(row["bsr"], row["bsrDate"]) for row in sources[asin]
+                 if isinstance(row.get("bsr"), int) and row["bsr"] > 0 and isinstance(row.get("bsrDate"), str)}
+        if ranks:
+            anchors[asin] = ranks
+    if not anchors:
+        return {}
+
+    ids = tuple(dict.fromkeys(parent_ids))
+    placeholders = ", ".join(["%s"] * len(ids))
+    scope = f"JSON_UNQUOTE(JSON_EXTRACT(request_json, '$.parentRunId')) IN ({placeholders})"
+    params = (country, *ids)
+    if batch_id and node_id:
+        scope += " OR (JSON_UNQUOTE(JSON_EXTRACT(request_json, '$.batchId')) = %s " \
+                 "AND JSON_UNQUOTE(JSON_EXTRACT(request_json, '$.amazonCategoryId')) = %s)"
+        params += (batch_id, node_id)
+    cursor.execute("""
+        SELECT id, request_json FROM workbench_runs
+        WHERE kind = 'enrichment' AND status NOT IN ('queued', 'running')
+          AND JSON_UNQUOTE(JSON_EXTRACT(request_json, '$.country')) = %s
+          AND JSON_LENGTH(JSON_EXTRACT(request_json, '$.pending.bsr')) > 0
+          AND (""" + scope + ") ORDER BY created_at DESC, id DESC", params)
+    runs = cursor.fetchall()
+    patches = {}
+    for run in runs:
+        request = json.loads(run["request_json"])
+        try:
+            reference = date.fromisoformat(request.get("referenceDate", ""))
+        except (ValueError, TypeError):
+            continue
+        planned = (request.get("pending") or {}).get("bsr") or ()
+        keys = {EnrichmentJournal.key("asin-bsr-daily", _bsr_request(country, asin, reference)): asin
+                for asin in planned if asin in anchors and asin not in patches}
+        if not keys:
+            continue
+        placeholders = ", ".join(["%s"] * len(keys))
+        cursor.execute("""
+            SELECT call_key, result_json FROM workbench_enrichment_calls
+            WHERE run_id = %s AND state = 'saved' AND call_key IN (""" + placeholders + ")",
+                       (run["id"], *keys))
+        for call in cursor.fetchall():
+            asin = keys[call["call_key"]]
+            result = json.loads(call["result_json"] or "{}")
+            data = result.get("data")
+            if not result.get("ok") or not isinstance(data, dict):
+                continue
+            if "categoryTree" not in data and isinstance(data.get("data"), dict):
+                data = data["data"]
+            if data.get("asin", asin) != asin or data.get("country", country) != country:
+                continue
+            patch = bsr_fields(data, node_id)
+            if (patch.get("bsr"), patch.get("bsrDate")) in anchors[asin]:
+                patches[asin] = patch
+    return patches
+
+
 def _pending_lookups(asins, products, options):
     pending = {name: [] for name in MARKERS}
     for asin in asins:
@@ -83,7 +163,7 @@ def _pending_lookups(asins, products, options):
         saved = row.get("enrichment") or {}
         if options["orders"] and not saved.get("ordersAt") and row.get("sales") is None:
             pending["orders"].append(asin)
-        if options["bsr"] and not saved.get("bsrAt") and row.get("bsr") is None:
+        if options["bsr"] and not has_bsr_details(row):
             pending["bsr"].append(asin)
         category_known = (
             row.get("amazonScopeStatus") in ("verified", "outside") and
@@ -112,13 +192,15 @@ def enrichment_query_dates(pending, products, observed_at):
     return {"referenceDate": reference, "trafficSourceDates": dates}
 
 
-def require_enrichment_sources(country, pending, *, rest_available, mcp_available):
-    if not rest_available and any(asins for name, asins in pending.items() if name != "categoryPath"):
+def require_enrichment_sources(country, pending, *, rest_available, mcp_available, cached_bsr=()):
+    remote_bsr = set(pending["bsr"]) - set(cached_bsr)
+    if not rest_available and (remote_bsr or any(asins for name, asins in pending.items()
+                                                 if name not in ("categoryPath", "bsr"))):
         raise EnrichmentUnavailable("补查所选数据需要配置西柚 API Key。")
     if not mcp_available and pending["categoryPath"]:
         raise EnrichmentUnavailable("补查亚马逊类目路径需要配置西柚 MCP Token。")
-    if pending["bsr"] and country in {"AU", "SA", "AE"}:
-        raise ValueError("西柚的大类 BSR 历史接口暂不支持所选站点。")
+    if remote_bsr and country in {"AU", "SA", "AE"}:
+        raise ValueError("西柚的类目 BSR 历史接口暂不支持所选站点。")
 
 
 def _category_values(lookup, country, asin, node_id):
@@ -185,13 +267,21 @@ class EnrichmentStore:
             needed = set().union(*pending.values())
             if not needed:
                 return None, None
-            require_enrichment_sources(country, pending, rest_available=rest_available, mcp_available=mcp_available)
+            node_ids = amazon_category_ids([(request.get("amazonCategory") or {}).get("id")])
+            node_id = node_ids[0] if node_ids else None
+            cached_bsr = saved_bsr_patches(cursor, country, pending["bsr"],
+                                          {asin: (products[asin],) for asin in pending["bsr"]},
+                                          (parent_run_id,), batch_id=batch["batch_id"], node_id=node_id)
+            require_enrichment_sources(country, pending, rest_available=rest_available, mcp_available=mcp_available,
+                                       cached_bsr=cached_bsr)
             run_id = uuid4().hex
             payload = {"parentRunId": parent_run_id, "country": country, "options": options, "fieldStatusTracking": 1,
                        "asins": [asin for asin in asins if asin in needed], "pending": pending,
                        **enrichment_query_dates(pending, products, dict.fromkeys(asins, as_iso(parent["created_at"])))}
-            if node_ids := amazon_category_ids([(request.get("amazonCategory") or {}).get("id")]):
-                payload["amazonCategoryId"] = node_ids[0]
+            if node_id:
+                payload["amazonCategoryId"] = node_id
+            if cached_bsr:
+                payload["cachedBsr"] = cached_bsr
             cursor.execute("""
                 INSERT INTO workbench_runs (id, kind, title, status, items, completed, credits, request_json)
                 VALUES (%s, 'enrichment', %s, 'queued', %s, 0, 0, %s)
@@ -256,6 +346,7 @@ class EnrichmentStore:
         snapshots = []
         for asin, patch in patches.items():
             row = products[asin]
+            patch = keep_existing_main_bsr(row, patch)
             saved = {**(row.get("enrichment") or {}), **patch["enrichment"]}
             row.update(patch, enrichment=saved)
             snapshots.append((json_value(row), parent_run_id, asin))
@@ -425,7 +516,8 @@ class EnrichmentStore:
                     missing_source_scores = (kind == "traffic" and asin in source_dates and
                                              any(product.get(key) is None for key in SOURCE_SCORES) and
                                              all(patch.get(key) is not None for key in SOURCE_SCORES))
-                    if recorded_at and not missing_source_scores:
+                    upgrading_bsr = kind == "bsr" and not has_bsr_details(product) and "smallBsrRanks" in patch
+                    if recorded_at and not (missing_source_scores or upgrading_bsr):
                         continue
                     updates[asin] = {**patch, "enrichment": {marker: now} if asin in completed else {}}
                 if updates and save_rows is None:
@@ -434,6 +526,7 @@ class EnrichmentStore:
                     save_rows(kind, updates)
                     for asin, patch in updates.items():
                         product = products[asin]
+                        patch = keep_existing_main_bsr(product, patch)
                         saved = {**(product.get("enrichment") or {}), **patch["enrichment"]}
                         product.update(patch, enrichment=saved)
                 for asin in completed:
@@ -535,20 +628,22 @@ class EnrichmentStore:
         try:
             batch_details("orders", "补查近 30 天订单量", "asin-orders", order_values,
                           "西柚未返回可用的近 30 天订单量。", order_entities)
-            end = reference - timedelta(days=1)
-            for offset, asin in enumerate(start_stage("bsr", "补查大类 BSR")):
+            cached_bsr = payload.get("cachedBsr") or {}
+            for offset, asin in enumerate(start_stage("bsr", "补查大类和小类 BSR")):
+                if getattr(tracked_client, "cancel_requested", False):
+                    raise EnrichmentCancelled()
                 start_lookup(offset, asin=asin)
-                data, error = _read(tracked_client, "asin-bsr-daily", {
-                    "asin": asin, "country": country,
-                    "startDate": (end - timedelta(days=9)).isoformat(), "endDate": end.isoformat(),
-                })
+                error = None
+                patch = cached_bsr.get(asin)
+                if patch is None:
+                    data, error = _read(tracked_client, "asin-bsr-daily", _bsr_request(country, asin, reference))
+                    patch = bsr_fields(data, payload.get("amazonCategoryId"))
                 finish_lookup()
-                rank, category, rank_date = _latest_bsr(data)
-                if rank is None:
-                    note_lookup(asin, "bsr", error or "西柚未返回可明确识别的大类 BSR。")
+                if not has_bsr_details({**products[asin], **patch}) or "smallBsrRanks" not in patch:
+                    note_lookup(asin, "bsr", error or "西柚未返回可明确识别的大类或小类 BSR。")
                     save_individual("bsr", asin)
                 else:
-                    save_individual("bsr", asin, {"bsr": rank, "bsrCategory": category, "bsrDate": rank_date})
+                    save_individual("bsr", asin, patch)
             flush_individual(force=True)
             for offset, asin in enumerate(start_stage("categoryPath", "补查亚马逊类目路径")):
                 if lookup_category is None:

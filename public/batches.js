@@ -12,7 +12,7 @@
   };
   const enrichmentFields = {
     orders: ["enrich-orders", "ordersAt", "近 30 天订单量"],
-    bsr: ["enrich-bsr", "bsrAt", "大类 BSR"],
+    bsr: ["enrich-bsr", "bsrAt", "大类与小类 BSR"],
     categoryPath: ["enrich-category-path", "categoryPathAt", "亚马逊类目路径"],
     traffic: ["enrich-traffic", "trafficAt", "两期流量"],
     productInfo: ["enrich-info", "productInfoAt", "商品基础信息"],
@@ -40,6 +40,7 @@
     enrichmentObservedEnds: new Map(),
     enrichmentRestAvailable: null, enrichmentMcpAvailable: null,
     resultsPage: 1, resultsBatch: "", resultsRequest: 0, resultsTotal: 0, resultsExporting: false, searchTimer: null,
+    loadedResultFilters: "",
   };
 
   function element(tag, className, value) {
@@ -467,9 +468,9 @@
   }
 
   function hasEnrichedData(row, option, marker) {
+    if (option === "bsr") return Array.isArray(row.smallBsrRanks) && (row.bsr != null || row.smallBsrRanks.length > 0);
     if (row.enrichment?.[marker]) return true;
     if (option === "orders") return row.sales != null;
-    if (option === "bsr") return row.bsr != null;
     if (option === "categoryPath") {
       return row.amazonCategoryIds?.length > 0 && ["verified", "outside"].includes(row.amazonScopeStatus);
     }
@@ -478,7 +479,7 @@
 
   function missingEnrichmentConnection(option) {
     if (option === "bsr" && ["AU", "SA", "AE"].includes(state.batch?.country ?? state.run?.request?.country)) {
-      return "西柚的大类 BSR 历史接口暂不支持当前站点。";
+      return "西柚的 BSR 历史接口暂不支持当前站点。";
     }
     if (option === "categoryPath") {
       return state.enrichmentMcpAvailable === false ? "补查类目路径需要西柚 MCP。" : "";
@@ -1423,6 +1424,17 @@
     if (row.amazonScopeStatus === "verified") identity.append(element("span", "status-pill is-good", "类目已核实"));
     if (row.amazonScopeStatus === "outside") identity.append(element("span", "status-pill is-warn", "类目未匹配"));
     values.append(identity);
+    const facts = window.batchScreen?.productFacts(row) || {};
+    const seller = facts.seller?.name || (facts.seller?.status === "noData" ? "暂无数据" : "待核验");
+    const description = element("div", "saved-result-product-facts");
+    for (const [label, value] of [["上架", facts.listingDate], ["品牌", facts.brand],
+      ["卖家", seller], ["配送", facts.fulfillmentType]]) {
+      if (!value) continue;
+      const item = element("span", "field-note", `${label} ${value}`);
+      item.title = item.textContent;
+      description.append(item);
+    }
+    if (description.childElementCount) values.append(description);
     product.append(values);
     cell.append(product);
     return cell;
@@ -1482,7 +1494,8 @@
     const price = formatNumber(row.price ?? info.price);
     const currency = row.currency || info.currency;
     const rating = formatNumber(row.stars ?? info.stars);
-    const orders = [["近 30 天订单", formatNumber(row.sales)], ["大类 BSR", formatNumber(row.bsr)]];
+    const orders = [["近 30 天订单", formatNumber(row.sales)], ["大类 BSR", formatNumber(row.bsr)],
+      ["小类 BSR", formatNumber(row.smallBsr)]];
     if (row.marketSales != null) orders.push(["西柚预估销量", formatNumber(row.marketSales)]);
     output.append(window.savedTraffic?.checkboxCell(row) || element("td"), savedProduct(row),
       savedMetrics([["", price !== "—" && currency ? `${currency} ${price}` : price],
@@ -1494,7 +1507,9 @@
     const detail = element("td", "saved-result-action");
     const open = button("查看");
     open.setAttribute("aria-label", `查看入选商品 ${row.asin}`);
-    open.addEventListener("click", () => window.batchScreen?.showProduct(row));
+    open.addEventListener("click", () => window.batchScreen?.showProduct(row, false, false, {
+      refreshResults: () => state.view === "results" && loadSavedResults(),
+    }));
     detail.append(open);
     output.append(detail);
     return output;
@@ -1506,13 +1521,16 @@
     const params = new URLSearchParams({ query });
     if (state.resultsBatch) params.set("batchId", state.resultsBatch);
     if (duplicates) params.set("duplicates", "1");
+    const conditions = window.savedResultFilters?.getState().conditions || [];
+    if (conditions.length) params.set("filters", JSON.stringify(conditions));
     return params;
   }
 
   function updateSavedExport() {
     const control = byId("export-saved-results");
-    control.disabled = !state.resultsTotal || state.resultsExporting || byId("saved-result-rows").getAttribute("aria-busy") === "true";
-    control.querySelector("span").textContent = state.resultsExporting ? "正在导出…" : "导出 CSV";
+    control.disabled = !state.resultsTotal || state.resultsExporting || window.savedResultFilters?.getState().invalid ||
+      state.loadedResultFilters !== savedResultFilters().toString() || byId("saved-result-rows").getAttribute("aria-busy") === "true";
+    control.querySelector("span").textContent = state.resultsExporting ? "正在导出…" : "导出 Excel（含图）";
   }
 
   async function exportSavedResults() {
@@ -1521,12 +1539,12 @@
     updateSavedExport();
     setNotice("saved-result-export-error", "");
     try {
-      const response = await fetch(`/api/selections/export.csv?${savedResultFilters()}`, { cache: "no-store" });
+      const response = await fetch(`/api/selections/export.xlsx?${savedResultFilters()}`, { cache: "no-store" });
       if (!response.ok) {
         const data = await response.json().catch(() => null);
         throw new Error(data?.error || "暂时无法导出选品结果集。");
       }
-      window.batchScreen.downloadCsv(await response.blob(), "西柚选品结果集.csv");
+      window.batchScreen.downloadWorkbook(await response.blob(), "西柚选品结果集.xlsx");
     } catch (error) {
       setNotice("saved-result-export-error", error.message);
     } finally {
@@ -1538,7 +1556,8 @@
   async function loadSavedResults() {
     const stamp = ++state.resultsRequest;
     const params = savedResultFilters();
-    const filtered = Boolean(params.get("query") || params.has("batchId") || params.has("duplicates"));
+    const requestedFilters = params.toString();
+    const filtered = Boolean(params.get("query") || params.has("batchId") || params.has("duplicates") || params.has("filters"));
     params.set("page", state.resultsPage);
     params.set("pageSize", savedPageSize);
     const table = byId("saved-result-rows");
@@ -1547,19 +1566,25 @@
     setNotice("saved-result-error", "");
     try {
       const data = await request(`/api/selections?${params}`);
-      if (stamp !== state.resultsRequest) return;
+      if (stamp !== state.resultsRequest || requestedFilters !== savedResultFilters().toString()) return;
       const rows = Array.isArray(data.rows) ? data.rows : [];
       const total = Number(data.total) || 0;
       state.resultsTotal = total;
       const size = Number(data.pageSize) || savedPageSize;
       state.resultsPage = Number(data.page) || state.resultsPage;
+      state.loadedResultFilters = requestedFilters;
+      const lastPage = Math.ceil(total / size);
+      if (!rows.length && lastPage > 0 && state.resultsPage > lastPage) {
+        state.resultsPage = lastPage;
+        return loadSavedResults();
+      }
       table.replaceChildren(...rows.map(renderSavedRow));
-      window.savedTraffic?.setRows(rows, data.trafficJob);
+      window.savedTraffic?.setRows(rows, data.trafficJob, data.sellerLookupConfigured);
       const empty = byId("saved-result-empty");
       empty.hidden = rows.length > 0;
       byId("saved-result-scroll-note").hidden = !rows.length;
       empty.querySelector("strong").textContent = filtered ? "没有符合条件的入选商品" : "结果集还没有入选商品";
-      empty.querySelector("p").textContent = filtered ? "可调整来源批次或搜索条件。" : "请在选品批次中勾选命中商品并加入结果集。";
+      empty.querySelector("p").textContent = filtered ? "可调整搜索或筛选条件。" : "请在选品批次中勾选命中商品并加入结果集。";
       byId("saved-result-count").textContent = `${formatNumber(total)} 个商品`;
       byId("saved-result-pagination").hidden = !total;
       const start = Math.min(total, (state.resultsPage - 1) * size + 1);
@@ -1567,10 +1592,11 @@
       byId("saved-results-prev").disabled = state.resultsPage <= 1;
       byId("saved-results-next").disabled = state.resultsPage * size >= total;
     } catch (error) {
-      if (stamp !== state.resultsRequest) return;
+      if (stamp !== state.resultsRequest || requestedFilters !== savedResultFilters().toString()) return;
       table.replaceChildren();
       window.savedTraffic?.setRows([]);
       state.resultsTotal = 0;
+      state.loadedResultFilters = "";
       byId("saved-result-count").textContent = "";
       byId("saved-result-empty").hidden = true;
       byId("saved-result-pagination").hidden = true;
@@ -1588,6 +1614,15 @@
     clearTimeout(state.searchTimer);
     state.resultsPage = 1;
     void loadSavedResults();
+  }
+
+  function scheduleSavedResultsFilter() {
+    clearTimeout(state.searchTimer);
+    updateSavedExport();
+    const loading = byId("saved-result-rows").getAttribute("aria-busy") === "true";
+    if (state.view === "results" && (loading || state.loadedResultFilters !== savedResultFilters().toString())) {
+      state.searchTimer = setTimeout(filterResults, 260);
+    }
   }
 
   function show(view, batchRoute) {
@@ -1647,6 +1682,7 @@
     state.resultsPage = 1;
     byId("saved-result-search").value = "";
     byId("saved-result-duplicates").checked = false;
+    window.savedResultFilters?.reset();
   });
   byId("select-visible-batch-items").addEventListener("change", event => {
     for (const row of state.visible.filter(canSelect)) {
@@ -1699,10 +1735,7 @@
   for (const [, [id]] of enrichmentInputs) {
     byId(id).addEventListener("change", updateSelectionControls);
   }
-  byId("saved-result-search").addEventListener("input", () => {
-    clearTimeout(state.searchTimer);
-    state.searchTimer = setTimeout(filterResults, 260);
-  });
+  byId("saved-result-search").addEventListener("input", scheduleSavedResultsFilter);
   byId("saved-result-batch").addEventListener("change", event => {
     state.resultsBatch = event.target.value;
     filterResults();
@@ -1720,7 +1753,7 @@
 
   window.savedTraffic?.setRefresh(loadSavedResults);
   window.batchWorkbench = {
-    show, openBatch, selectCategory, renderRun, rowCheckbox, rowBadges, addFilteredSelection,
+    show, openBatch, selectCategory, renderRun, rowCheckbox, rowBadges, addFilteredSelection, scheduleSavedResultsFilter,
     hasCategories: () => amazonCategories(state.batch).length > 0, setBusy, syncSelection, refreshActive, setEnrichmentConnections,
   };
 })();

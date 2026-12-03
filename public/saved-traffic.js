@@ -4,6 +4,7 @@
   const byId = id => document.getElementById(id);
   const endpoint = "/api/selections/traffic-details";
   const itemLimit = 100;
+  const sellerItemLimit = 20;
   const numberFormat = new Intl.NumberFormat("zh-CN");
   const dateTimeFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "short", timeStyle: "short" });
   const positions = [
@@ -29,6 +30,10 @@
   let waitTimer = null;
   let localError = "";
   let detailTrigger = null;
+  let sellerLookupConfigured = false;
+  let sellerLookupBusy = false;
+  let sellerLookupStatus = "";
+  let sellerLookupError = "";
 
   function element(tag, className, label) {
     const node = document.createElement(tag);
@@ -55,7 +60,8 @@
 
   const itemKey = ({ country, asin }) => `${country}/${asin}`;
   const active = value => ["active", "queued", "running"].includes(value?.status);
-  const options = () => ({ scores: byId("saved-traffic-scores").checked, keywordCounts: byId("saved-traffic-keywords").checked });
+  const options = () => ({ scores: byId("saved-traffic-scores").checked,
+    keywordCounts: byId("saved-traffic-keywords").checked, productInfo: byId("saved-traffic-product").checked });
 
   async function request(path, body) {
     const response = await fetch(path, { cache: "no-store", ...(body === undefined ? {} : {
@@ -99,7 +105,7 @@
       const progress = job.cached ? "已复用此前补查结果" : `${status} · 已处理 ${number(job.processed ?? 0)} / ${number(job.total)}`;
       label("saved-traffic-progress", `${progress} · ${credits}`);
       const current = active(job) && job.current;
-      const field = { scores: "流量得分", keywordCounts: "关键词数" }[current?.field];
+      const field = { scores: "流量得分", keywordCounts: "关键词数", productInfo: "商品资料" }[current?.field];
       const currentText = current?.asin ? [current.country, current.asin, field, current.position?.toUpperCase()]
         .filter(Boolean).join(" · ") : "";
       label("saved-traffic-current", currentText ? `当前 ${currentText}` : "").hidden = !currentText;
@@ -110,8 +116,8 @@
   }
 
   function renderControls() {
-    const { scores, keywordCounts } = options();
-    const busy = submitting || active(job);
+    const { scores, keywordCounts, productInfo } = options();
+    const busy = submitting || active(job) || sellerLookupBusy;
     const onPage = page.filter(item => selected.has(itemKey(item))).length;
     const checkAll = byId("saved-traffic-select-page");
     checkAll.checked = page.length > 0 && onPage === page.length;
@@ -123,7 +129,7 @@
     }
     const selection = selected.size ? `已勾选 ${number(selected.size)} 个商品${onPage < selected.size ? ` · 本页 ${number(onPage)} 个` : ""}` : "勾选要查询的入选商品。";
     label("saved-traffic-selected", selection);
-    const estimate = selected.size * ((scores ? 2 : 0) + (keywordCounts ? 5 : 0));
+    const estimate = selected.size * ((scores ? 2 : 0) + (keywordCounts ? 5 : 0) + (productInfo ? 2 : 0));
     const overLimit = selected.size > itemLimit;
     const estimateText = overLimit ? `每次最多补查 ${itemLimit} 个商品，请减少勾选数量。`
       : estimate ? `按当前勾选预计最多 ${number(estimate)} Credits。已取得的数据会复用。` : "";
@@ -131,9 +137,27 @@
     byId("saved-traffic-clear").disabled = !selected.size || busy;
     byId("saved-traffic-scores").disabled = busy;
     byId("saved-traffic-keywords").disabled = busy;
+    byId("saved-traffic-product").disabled = busy;
     const start = label("saved-traffic-start", submitting ? "正在提交…" : "补查勾选商品");
-    start.disabled = busy || !selected.size || overLimit || (!scores && !keywordCounts);
+    start.disabled = busy || !selected.size || overLimit || (!scores && !keywordCounts && !productInfo);
     renderJob();
+    renderSellerLookup(busy);
+  }
+
+  function renderSellerLookup(busy) {
+    const panel = byId("saved-seller-lookup");
+    const error = label("saved-seller-lookup-error", sellerLookupError);
+    panel.hidden = !sellerLookupConfigured;
+    error.hidden = !sellerLookupConfigured || !sellerLookupError;
+    if (!sellerLookupConfigured) return;
+    const multipleSites = new Set(Array.from(selected.values(), item => item.country)).size > 1;
+    const tooMany = selected.size > sellerItemLimit;
+    const note = "一次可查同一站点的 1–20 个商品。卖家精灵查询次数单独统计。";
+    label("saved-seller-lookup-note", multipleSites ? "请只勾选一个站点的商品。"
+      : tooMany ? "请将勾选数量减少到 20 个以内。" : note);
+    label("saved-seller-lookup-status", sellerLookupStatus).hidden = !sellerLookupStatus;
+    const start = label("saved-seller-lookup-start", sellerLookupBusy ? "正在查卖家…" : "用卖家精灵查卖家");
+    start.disabled = busy || !selected.size || multipleSites || tooMany;
   }
 
   function checkboxCell(row) {
@@ -223,8 +247,9 @@
     return cell;
   }
 
-  function setRows(rows, latest) {
+  function setRows(rows, latest, lookupConfigured) {
     page = rows.map(identity).filter(Boolean);
+    sellerLookupConfigured = lookupConfigured === true;
     if (!submitting && latest && (!job || (!active(job) && latest.id !== job.id && (job.id !== null || active(latest))))) {
       job = latest;
       stopping = null;
@@ -280,6 +305,26 @@
     }
   }
 
+  async function lookupSellers() {
+    if (!visible || byId("saved-seller-lookup-start").disabled) return;
+    sellerLookupBusy = true;
+    sellerLookupError = "";
+    sellerLookupStatus = "";
+    renderControls();
+    try {
+      const result = await request("/api/selections/seller-details/lookup", { items: [...selected.values()] });
+      const units = result.chargedUnits == null ? "卖家精灵查询次数待确认"
+        : `实际消耗 ${number(result.chargedUnits)} 次卖家精灵查询`;
+      sellerLookupStatus = `已补查 ${number(result.updated)} 个 · 暂无卖家数据 ${number(result.missing)} 个 · 复用 ${number(result.alreadySaved)} 个 · ${units}`;
+      if (visible) await refreshRows();
+    } catch (error) {
+      sellerLookupError = error.message;
+    } finally {
+      sellerLookupBusy = false;
+      renderControls();
+    }
+  }
+
   async function stopJob() {
     const id = stopTarget;
     byId("saved-traffic-stop-dialog").close();
@@ -330,7 +375,9 @@
   });
   byId("saved-traffic-scores").addEventListener("change", renderControls);
   byId("saved-traffic-keywords").addEventListener("change", renderControls);
+  byId("saved-traffic-product").addEventListener("change", renderControls);
   byId("saved-traffic-start").addEventListener("click", () => void startJob());
+  byId("saved-seller-lookup-start").addEventListener("click", () => void lookupSellers());
   const stopDialog = byId("saved-traffic-stop-dialog");
   byId("saved-traffic-stop").addEventListener("click", () => {
     if (!active(job) || !job.id || stopPending()) return;

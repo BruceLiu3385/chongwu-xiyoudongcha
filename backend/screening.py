@@ -2,6 +2,7 @@ from datetime import date, datetime, timedelta, timezone
 import math
 import re
 
+from .product_details import product_fields
 from .xiyou import EnrichmentCancelled, REST_BLOCKED_REASONS, rest_error_reason
 
 
@@ -252,28 +253,63 @@ def _traffic(row, entity, filters):
     return _combine([score_decision, _in_range(row["organicRatio"], filters["organicRatioMin"])])
 
 
-def _latest_bsr(payload):
-    root_labels = {
+def _bsr_observation_days(payload, root):
+    categories, values = payload.get("categoryTree"), payload.get("trends")
+    if not isinstance(categories, list) or not isinstance(values, list):
+        return
+    labels = {
         str(category["categoryId"]): category.get("name")
-        for category in payload.get("categoryTree") or []
-        if isinstance(category, dict) and category.get("root") is True and "categoryId" in category
+        for category in categories if isinstance(category, dict) and category.get("root") is root
+        and category.get("categoryId") is not None
     }
-    trends = [trend for trend in payload.get("trends") or [] if isinstance(trend, dict)]
+    trends = [trend for trend in values if isinstance(trend, dict) and isinstance(trend.get("values"), list)]
     for trend in sorted(trends, key=lambda row: str(row.get("date", "")), reverse=True):
-        root_observations = []
-        for rank_row in trend.get("values") or []:
+        observations = []
+        for rank_row in trend["values"]:
             if not isinstance(rank_row, dict):
                 continue
             category = str(rank_row.get("categoryId"))
             rank = _number(rank_row.get("rank"))
-            if category in root_labels and isinstance(rank, int) and rank > 0:
-                root_observations.append((rank, root_labels[category]))
-        if root_observations:
-            if len({rank for rank, _ in root_observations}) > 1:
-                return None, None, None
-            rank, name = root_observations[0]
-            return rank, name, trend.get("date")
+            if category in labels and isinstance(rank, int) and rank > 0:
+                observations.append((category, labels[category], rank))
+        if observations:
+            yield trend.get("date"), observations
+
+
+def _latest_bsr(payload):
+    for observed, observations in _bsr_observation_days(payload, True):
+        if len({rank for _, _, rank in observations}) > 1:
+            break
+        _, category, rank = observations[0]
+        return rank, category, observed
     return None, None, None
+
+
+def bsr_fields(payload, preferred_category_id=None):
+    """Extract both ranking scopes from a single, recognizable BSR response."""
+    if not (isinstance(payload.get("categoryTree"), list) and isinstance(payload.get("trends"), list)):
+        return {}
+    primary, category, observed = _latest_bsr(payload)
+    fields = {"smallBsrRanks": []}
+    if primary is not None:
+        fields.update(bsr=primary, bsrCategory=category, bsrDate=observed)
+
+    for observed, observations in _bsr_observation_days(payload, False):
+        ranks = {}
+        conflicts = set()
+        for category_id, label, rank in observations:
+            ranking = {"categoryId": category_id, "category": label, "rank": rank, "date": observed}
+            if category_id in ranks and ranks[category_id]["rank"] != rank:
+                conflicts.add(category_id)
+            ranks.setdefault(category_id, ranking)
+        small = [ranking for category_id, ranking in ranks.items() if category_id not in conflicts]
+        if not small:
+            continue
+        display = next((ranking for ranking in small if ranking["categoryId"] == preferred_category_id), small[0])
+        fields.update(smallBsr=display["rank"], smallBsrCategory=display["category"],
+                      smallBsrCategoryId=display["categoryId"], smallBsrDate=display["date"], smallBsrRanks=small)
+        break
+    return fields
 
 
 def _traffic_details(row, payload):
@@ -331,6 +367,7 @@ def _read_daily_positions(client, country, asin, end):
 def _discovery_fields(entity):
     fields = {key: entity[key] for key in ("title", "imageUrl", "currency")
               if isinstance(entity.get(key), str) and entity[key]}
+    fields.update(product_fields(entity))
     for key in ("price", "priceMin", "priceMax", "stars", "ratings", "marketOrganicRatio"):
         value = _number(entity.get(key))
         if value is not None:
@@ -551,8 +588,9 @@ def screen_candidates(client, request, progress, *, discovered=None, amazon_cate
                 "asin": row["asin"], "country": country,
                 "startDate": (end - timedelta(days=9)).isoformat(), "endDate": end.isoformat(),
             })
-            rank, category, rank_date = _latest_bsr(data)
-            row.update(bsr=rank, bsrCategory=category, bsrDate=rank_date)
+            values = bsr_fields(data, node_id)
+            rank = values.get("bsr")
+            row.update({"bsr": None, "bsrCategory": None, "bsrDate": None, **values})
             decision = _in_range(rank, filters["bsrMin"], filters["bsrMax"])
             if decision is None:
                 finish(row, "unavailable", error or "缺少可明确识别的大类 BSR")

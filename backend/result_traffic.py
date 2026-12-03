@@ -5,8 +5,10 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from .batches import transaction
+from .discovery import MARKETPLACES
 from .enrichment import EnrichmentConflict, EnrichmentUnavailable
 from .enrichment_recovery import rate_wait, remaining_wait
+from .product_details import FIELDS as PRODUCT_FIELDS, product_fields, product_info, read_product_info, seller_evidence
 from .result_traffic_provider import read_keyword_position, read_scores
 from .screening import COUNTRIES
 from .storage import json_value, public_run
@@ -15,7 +17,7 @@ from .xiyou import check_enrichment_cancelled
 
 KIND = "result-flow"
 POSITIONS = ("or", "ac", "sp", "sb", "sbv")
-FIELDS = ("scores", "keywordCounts")
+FIELDS = ("scores", "keywordCounts", "productInfo")
 FINISHED_LOOKUPS = {"available", "noData", "unconfirmed"}
 MAX_ITEMS = 100
 
@@ -36,21 +38,24 @@ def request_items(items, options):
         raise ValueError(f"请勾选 1 至 {MAX_ITEMS} 个结果集商品。")
     if (not isinstance(options, dict) or options.keys() - set(FIELDS)
             or any(type(value) is not bool for value in options.values()) or not any(options.values())):
-        raise ValueError("请勾选要补查的流量项目。")
-    pairs = {}
-    for item in items:
-        if not isinstance(item, dict):
-            raise ValueError("请使用有效的站点与 ASIN。")
-        country, asin = item.get("country"), item.get("asin")
-        if (not isinstance(country, str) or country not in COUNTRIES
-                or not isinstance(asin, str) or re.fullmatch(r"[A-Z0-9]{10}", asin) is None):
-            raise ValueError("请使用有效的站点与 ASIN。")
-        pairs[country, asin] = None
-    return pairs
+        raise ValueError("请勾选要补查的项目。")
+    return dict.fromkeys(item_pair(item) for item in items)
+
+
+def item_pair(item):
+    country, asin = (item.get("country"), item.get("asin")) if isinstance(item, dict) else (None, None)
+    if (not isinstance(country, str) or country not in COUNTRIES
+            or not isinstance(asin, str) or re.fullmatch(r"[A-Z0-9]{10}", asin) is None):
+        raise ValueError("请使用有效的站点与 ASIN。")
+    return country, asin
 
 
 def _settled(payload):
     return (payload or {}).get("status") in FINISHED_LOOKUPS
+
+
+def _known_seller(seller):
+    return bool(seller and (seller.get("name") or seller.get("status") == "noData"))
 
 
 def _inflight_outcome():
@@ -121,11 +126,19 @@ class ResultTraffic:
                 scores = options.get("scores") and not (_settled(score) or score.get("status") == "partial")
                 outcomes = (details.get("keywordCounts") or {}).get("outcomes", {})
                 positions = [key for key in POSITIONS if options.get("keywordCounts") and not _settled(outcomes.get(key))]
-                if not scores and not positions:
+                snapshot = json.loads(row["snapshot_json"])
+                previous_info = details.get("productInfo") or {}
+                known_product = product_info(snapshot, details)
+                need_product = (options.get("productInfo") and not _settled(previous_info)
+                                and previous_info.get("status") != "partial"
+                                and known_product.get("status") != "available")
+                if not scores and not positions and not need_product:
                     continue
-                job = {"country": row["country"], "asin": row["asin"], "scores": bool(scores), "positions": positions}
+                job = {"country": row["country"], "asin": row["asin"], "scores": bool(scores),
+                       "positions": positions, "productInfo": bool(need_product)}
+                if need_product:
+                    job["productBaseline"] = product_fields(known_product)
                 if scores:
-                    snapshot = json.loads(row["snapshot_json"])
                     fields = ("windows", "enrichment", "organicScore", "advertising",
                               "priorOrganicScore", "priorAdvertising", "trafficDateRange")
                     job["snapshot"] = {key: snapshot[key] for key in fields if key in snapshot}
@@ -139,13 +152,66 @@ class ResultTraffic:
                 raise EnrichmentUnavailable("补查分位置得分需要配置西柚 API Key。")
             if any(job["positions"] for job in planned) and not mcp_available:
                 raise EnrichmentUnavailable("补查分位置词量需要配置西柚 MCP Token。")
-            title = f"结果集流量补查 · {len(planned)} 个 ASIN"
+            has_product = any(job["productInfo"] for job in planned)
+            if has_product and not mcp_available:
+                raise EnrichmentUnavailable("补查商品资料需要配置西柚 MCP Token。")
+            has_traffic = any(job["scores"] or job["positions"] for job in planned)
+            label = "商品资料与流量" if has_product and has_traffic else "商品资料" if has_product else "流量"
+            title = f"结果集{label}补查 · {len(planned)} 个 ASIN"
             cursor.execute("""
                 INSERT INTO workbench_runs (id, kind, title, status, items, completed, credits, request_json)
                 VALUES (%s, %s, %s, 'queued', %s, 0, 0, %s)
             """, (run_id, KIND, title, len(planned), json_value({"items": planned, "options": options})))
             cursor.execute("INSERT INTO workbench_enrichment_state (run_id) VALUES (%s)", (run_id,))
         return run_id
+
+    def save_seller(self, payload):
+        country, asin = item_pair(payload)
+        seller = seller_evidence(payload, MARKETPLACES[country][1])
+        with transaction(self.database) as cursor:
+            cursor.execute("""
+                SELECT id FROM workbench_batch_selections WHERE country = %s AND asin = %s LIMIT 1
+            """, (country, asin))
+            if cursor.fetchone() is None:
+                raise LookupError("该商品尚未加入结果集。")
+            self._write(cursor, payload, "seller", seller, None)
+        return seller
+
+    def lookup_sellers(self, items, provider):
+        if not isinstance(items, list) or not 1 <= len(items) <= 20:
+            raise ValueError("每次请选择 1 至 20 个同站点的结果集商品。")
+        pairs = list(dict.fromkeys(map(item_pair, items)))
+        country = pairs[0][0]
+        if any(site != country for site, _ in pairs):
+            raise ValueError("请选择同一个亚马逊站点的商品。")
+        asins = [asin for _, asin in pairs]
+        placeholders = ",".join(["%s"] * len(asins))
+        with self.database.session() as cursor:
+            cursor.execute(f"""
+                SELECT s.asin, t.details_json FROM workbench_batch_selections s
+                LEFT JOIN workbench_result_traffic t ON t.country = s.country AND t.asin = s.asin
+                WHERE s.country = %s AND s.asin IN ({placeholders})
+            """, (country, *asins))
+            saved = {row["asin"]: json.loads(row["details_json"] or "{}").get("seller") for row in cursor.fetchall()}
+        if len(saved) != len(asins):
+            raise LookupError("所选商品中有商品尚未加入结果集。")
+        pending = [asin for asin in asins if not _known_seller(saved[asin])]
+        summary = {"updated": 0, "missing": 0, "alreadySaved": len(asins) - len(pending), "chargedUnits": 0}
+        if not pending:
+            return summary
+        response = provider.lookup(country, pending)
+        summary["chargedUnits"] = response["chargedUnits"]
+        stamp = datetime.now(timezone.utc).isoformat()
+        with transaction(self.database) as cursor:
+            for asin in pending:
+                record = response["sellers"].get(asin)
+                evidence = record or {"status": "noData", "source": "sellersprite", "observedAt": stamp, "recordedAt": stamp}
+                item = {"country": country, "asin": asin}
+                if self._write(cursor, item, "seller", evidence, None, skip_known_seller=True):
+                    summary["updated" if record else "missing"] += 1
+                else:
+                    summary["alreadySaved"] += 1
+        return summary
 
     def latest(self):
         with self.database.session() as cursor:
@@ -190,7 +256,8 @@ class ResultTraffic:
                 """, (unconfirmed, run_id))
                 if current:
                     payload = {**_inflight_outcome(), "queriedAt": datetime.now(timezone.utc).isoformat()}
-                    self._write(cursor, current, current["field"], payload, current.get("position"))
+                    for asin in current.get("asins") or [current["asin"]]:
+                        self._write(cursor, {**current, "asin": asin}, current["field"], payload, current.get("position"))
             cursor.execute("""
                 UPDATE workbench_runs SET status = 'cancelled', credits = IF(%s, NULL, credits),
                 error = '已终止结果集补查，已取得的数据已保存。' WHERE id = %s
@@ -200,22 +267,44 @@ class ResultTraffic:
         with transaction(self.database) as cursor:
             self._write(cursor, item, kind, payload, position)
 
+    def _save_product_group(self, group, result):
+        timestamp = result["queriedAt"]
+        fields = result.get("outcomes")
+        saved = {}
+        with transaction(self.database) as cursor:
+            for item in group:
+                asin = item["asin"]
+                if fields is not None:
+                    combined = {**item.get("productBaseline", {}), **product_fields(fields.get(asin))}
+                    status = "available" if len(combined) == len(PRODUCT_FIELDS) else "partial" if combined else "noData"
+                    data = {**combined, "status": status, "queriedAt": timestamp}
+                else:
+                    data = result
+                self._write(cursor, item, "productInfo", data, None)
+                saved[asin] = data
+        return saved
+
     @staticmethod
-    def _write(cursor, item, kind, payload, position):
+    def _write(cursor, item, kind, payload, position, *, skip_known_seller=False):
         pair = item["country"], item["asin"]
+        cursor.execute("""
+            INSERT INTO workbench_result_traffic (country, asin, details_json) VALUES (%s, %s, %s)
+            ON DUPLICATE KEY UPDATE country = VALUES(country)
+        """, (*pair, "{}"))
         cursor.execute("SELECT details_json FROM workbench_result_traffic WHERE country = %s AND asin = %s FOR UPDATE",
                        pair)
-        existing = cursor.fetchone()
-        details = json.loads(existing["details_json"]) if existing else {}
-        if kind == "scores":
+        details = json.loads(cursor.fetchone()["details_json"])
+        if skip_known_seller and _known_seller(details.get("seller")):
+            return False
+        if kind in {"scores", "productInfo", "seller"}:
             details[kind] = payload
         else:
             previous = (details.get(kind) or {}).get("outcomes", {})
             details[kind] = _keyword_summary({**previous, position: payload})
         cursor.execute("""
-            INSERT INTO workbench_result_traffic (country, asin, details_json) VALUES (%s, %s, %s)
-            ON DUPLICATE KEY UPDATE details_json = VALUES(details_json)
-        """, (*pair, json_value(details)))
+            UPDATE workbench_result_traffic SET details_json = %s WHERE country = %s AND asin = %s
+        """, (json_value(details), *pair))
+        return True
 
     def execute(self, run, api, mcp, journal, stop_event):
         run_id = run["id"]
@@ -223,24 +312,41 @@ class ResultTraffic:
         progress = run["data"] or {}
         counts = progress.get("counts", {})
         processed = run["completed"] or 0
+        product_groups = {}
+        for item in items:
+            if item.get("productInfo"):
+                product_groups.setdefault(item["country"], []).append(item)
+        product_results = {}
         self.database.update_run(run_id, status="running")
         for item in items[processed:]:
             country, asin = item["country"], item["asin"]
             lookups = ([("scores", None)] if item["scores"] else []) + [
                 ("keywordCounts", code) for code in item["positions"]]
+            if item.get("productInfo"):
+                lookups.append(("productInfo", None))
             outcomes = []
             for field, position in lookups:
                 check_enrichment_cancelled(stop_event)
                 current = {"country": country, "asin": asin, "field": field}
                 if position:
                     current["position"] = position
+                if field == "productInfo":
+                    current["asins"] = [member["asin"] for member in product_groups[country]]
                 self.database.update_run(run_id, response_json={"current": current, "counts": counts})
                 if position:
                     data = _read_keyword(mcp, journal, stop_event, asin, country, position)
+                elif field == "productInfo":
+                    if country not in product_results:
+                        asins = current["asins"]
+                        result = _read_mcp(mcp, journal, stop_event, "mcp:get_asin_info", {"asins": asins, "country": country},
+                                           lambda: read_product_info(mcp, country, asins))
+                        product_results[country] = self._save_product_group(product_groups[country], result)
+                    data = product_results[country][asin]
                 else:
                     data, _ = read_scores(api, asin, country, item["snapshot"])
-                data.setdefault("queriedAt", datetime.now(timezone.utc).isoformat())
-                self._save(item, field, data, position)
+                if field != "productInfo":
+                    data.setdefault("queriedAt", datetime.now(timezone.utc).isoformat())
+                    self._save(item, field, data, position)
                 outcomes.append(data["status"])
                 if data.get("blocking"):
                     for outcome in outcomes:
@@ -256,21 +362,27 @@ class ResultTraffic:
         check_enrichment_cancelled(stop_event)
         problem = any(counts.get(key) for key in ("failed", "unconfirmed", "partial"))
         self.database.update_run(run_id, status="partial" if problem else "succeeded",
-                                 error="部分项目未取得，请查看商品的流量明细。" if problem else None)
+                                 error="部分项目未取得，请查看商品明细。" if problem else None)
 
 
 def _read_keyword(mcp, journal, stop_event, asin, country, position):
-    key = journal.key("mcp:get_asin_keywords", {"asin": asin, "country": country, "position": position})
+    return _read_mcp(mcp, journal, stop_event, "mcp:get_asin_keywords",
+                     {"asin": asin, "country": country, "position": position},
+                     lambda: read_keyword_position(mcp, asin, country, position), position=position)
+
+
+def _read_mcp(mcp, journal, stop_event, endpoint, arguments, read, **wait_details):
+    key = journal.key(endpoint, arguments)
     state, saved = journal.read(key)
     if state == "unconfirmed":
-        return _inflight_outcome()
+        return {**_inflight_outcome(), "queriedAt": datetime.now(timezone.utc).isoformat()}
     if state == "saved":
         return saved
 
     retry = getattr(mcp, "enrichment_retry", None)
     if retry is not None:
         def on_retry(delay, attempt, credits):
-            journal.defer(key, rate_wait(delay, attempt, "mcp", position=position), credits)
+            journal.defer(key, rate_wait(delay, attempt, "mcp", **wait_details), credits)
 
         context = retry(stop_event, before_attempt=lambda: journal.begin(key),
                         previous_wait=saved if state == "retry" else None, on_retry=on_retry)
@@ -281,7 +393,7 @@ def _read_keyword(mcp, journal, stop_event, asin, country, position):
         journal.begin(key)
         context = nullcontext()
     with context:
-        data, credits = read_keyword_position(mcp, asin, country, position)
+        data, credits = read()
     data.setdefault("queriedAt", datetime.now(timezone.utc).isoformat())
     journal.save(key, data, credits, uncertain=credits is None)
     return data

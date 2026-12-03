@@ -14,6 +14,7 @@ import requests
 
 from .enrichment_recovery import remaining_wait
 from .mcp_rate_limit import MCP_RATE_RETRIES, MCP_RATE_WINDOW, retry_after_seconds, token_rate_limiter
+from .product_details import product_fields
 from .screening import ASIN, COUNTRIES, amazon_category_ids
 from .xiyou import MAX_RESPONSE_BYTES, bounded_int, check_enrichment_cancelled
 
@@ -299,11 +300,21 @@ class XiyouDiscovery:
             path = [{"id": identifier, "name": names.get(identifier) or identifier} for identifier in ids]
         return {"ids": ids, "path": path, "credits": credits}
 
+    def asin_product_info(self, country, asins):
+        validate_country(country)
+        if (not isinstance(asins, list) or not 1 <= len(asins) <= 100
+                or any(not isinstance(asin, str) or ASIN.fullmatch(asin) is None for asin in asins)):
+            raise ValueError("请提供 1 至 100 个有效 ASIN。")
+        return self._tool("get_asin_info", {"country": country, "asins": asins},
+                          "查询结果集中的商品品牌、上架日期和配送方式。")
+
     def _tool(self, name, params, intent):
         if not self.configured:
             raise DiscoveryError("请先配置西柚 MCP Token。", 503, credits=0)
-        task = ("补充结果集中所选商品近 7 天 OR、AC、SP、SB、SBV 的分展示位关键词数。"
-                if name == "get_asin_keywords" else TASK)
+        task = {
+            "get_asin_keywords": "补充结果集中所选商品近 7 天 OR、AC、SP、SB、SBV 的分展示位关键词数。",
+            "get_asin_info": "补充结果集中所选商品的品牌、上架日期和配送方式。",
+        }.get(name, TASK)
         arguments = {**params, "user_task": task, "intent_summary": intent}
         callback = self._rate_callback.get()
         retry = self._enrichment_retry.get()
@@ -782,6 +793,7 @@ def normalize_product(raw, country):
                         if isinstance(part, dict) and part.get("trafficType") == "organic"), {})
     organic_ratio = numeric(organic.get("ratio"))
     return {
+        **product_fields({**raw, "brand": localized(raw.get("brand"))}),
         "asin": asin,
         "title": localized(raw.get("title") or raw.get("name")),
         "imageUrl": localized(raw.get("imageUrl") or raw.get("smallPicUrl") or raw.get("mainImage")),

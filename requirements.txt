@@ -1,4 +1,6 @@
 Flask>=2.3,<4
 PyMySQL[rsa]>=1.1,<2
 requests>=2.31,<3
+XlsxWriter>=3.2,<4
+Pillow>=11,<14
 

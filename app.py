@@ -24,7 +24,10 @@ from backend.enrichment_outcomes import FIELDS, OUTCOMES, field_details, field_s
 from backend.enrichment_recovery import EnrichmentJournal, rate_wait, recoverable_enrichments, remaining_wait
 from backend.result_traffic import KIND as RESULT_TRAFFIC_KIND, ResultTraffic
 from backend.screening import COUNTRIES, resume_amazon_scope, screen_candidates, validate_screen_request
+from backend.selection_excel import EXCEL_MIME, make_selection_xlsx
 from backend.selection_export import make_selection_csv
+from backend.selection_filters import parse_selection_filters
+from backend.sellersprite_sellers import SellerSpriteError, SellerSpriteSellers
 from backend.storage import Database, describe_error
 from backend.xiyou import EnrichmentCancelled, XiyouClient, check_enrichment_cancelled, rest_rate_limit_delay
 
@@ -39,8 +42,8 @@ SELECTOR_ENDPOINTS = frozenset({
     "amazon_categories", "amazon_coverage", "browse_categories", "api_batch_hits",
     "api_batch_hit_runs", "start_screen", "start_screen_resume", "api_runs", "api_run",
     "start_enrichment", "api_category_enrichment", "api_enrichment_field", "cancel_enrichment",
-    "select_products", "api_selections", "export_selections", "start_result_traffic",
-    "get_result_traffic", "stop_result_traffic",
+    "select_products", "api_selections", "export_selections", "export_selections_xlsx", "start_result_traffic",
+    "get_result_traffic", "stop_result_traffic", "save_result_seller", "lookup_result_sellers",
 })
 
 
@@ -52,6 +55,8 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
     batches = BatchStore(database)
     enrichment = EnrichmentStore(database)
     result_traffic = ResultTraffic(database)
+    seller_provider = SellerSpriteSellers(config.get("SELLERSPRITE_MCP_KEY", ""))
+    seller_lookup_lock = threading.Lock()
     category_enrichment = CategoryEnrichment(database, enrichment)
     client = client if client is not None else XiyouClient(config.get("XYDC_API_KEY", ""), endpoints)
     mcp = discovery if discovery is not None else XiyouDiscovery(config.get("XYDC_MCP_TOKEN", ""))
@@ -583,26 +588,39 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
         batch_id = request.args.get("batchId") or None
         if len(query) > 160 or (batch_id and not is_id(batch_id)):
             raise ValueError("结果集搜索条件无效。")
-        return query, batch_id, request.args.get("duplicates") == "1"
+        filters = parse_selection_filters(request.args.get("filters"))
+        return query, batch_id, request.args.get("duplicates") == "1", filters
 
     @app.get("/api/selections")
     def api_selections():
-        query, batch_id, duplicates = selected_result_filters()
+        query, batch_id, duplicates, filters = selected_result_filters()
         page = max(1, min(1000000, request.args.get("page", default=1, type=int)))
         page_size = max(1, min(100, request.args.get("pageSize", default=30, type=int)))
         with database.lease():
-            result = batches.list_selections(query, page, page_size, batch_id, duplicates)
+            result = batches.list_selections(query, page, page_size, batch_id, duplicates, filters=filters)
             result["trafficJob"] = result_traffic_job(result_traffic.latest())
+            result["sellerLookupConfigured"] = seller_provider.configured
         return jsonify(result)
 
     @app.get("/api/selections/export.csv")
     def export_selections():
-        query, batch_id, duplicates = selected_result_filters()
-        with closing(batches.export_selections(query, batch_id, duplicates)) as rows:
+        query, batch_id, duplicates, filters = selected_result_filters()
+        with closing(batches.export_selections(query, batch_id, duplicates, filters=filters)) as rows:
             output, size = make_selection_csv(rows)
+        return selection_download(output, size, "text/csv", "csv")
+
+    @app.get("/api/selections/export.xlsx")
+    def export_selections_xlsx():
+        query, batch_id, duplicates, filters = selected_result_filters()
+        with closing(batches.export_selections(query, batch_id, duplicates, filters=filters)) as rows:
+            results = list(rows)
+        output, size = make_selection_xlsx(results)
+        return selection_download(output, size, EXCEL_MIME, "xlsx")
+
+    def selection_download(output, size, mime, extension):
         try:
-            response = send_file(output, mimetype="text/csv", as_attachment=True, conditional=False,
-                                 download_name=f"西柚选品结果集-{datetime.now():%Y%m%d}.csv")
+            response = send_file(output, mimetype=mime, as_attachment=True, conditional=False,
+                                 download_name=f"西柚选品结果集-{datetime.now():%Y%m%d}.{extension}")
         except BaseException:
             output.close()
             raise
@@ -666,6 +684,28 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
             return jsonify(error=str(error)), 503
         except LookupError as error:
             return jsonify(error=str(error)), 404
+
+    @app.post("/api/selections/seller-details")
+    def save_result_seller():
+        try:
+            return jsonify(seller=result_traffic.save_seller(get_request_json()))
+        except LookupError as error:
+            return jsonify(error=str(error)), 404
+
+    @app.post("/api/selections/seller-details/lookup")
+    def lookup_result_sellers():
+        if not seller_provider.configured:
+            return jsonify(error="自动查卖家需要配置卖家精灵 MCP 密钥。"), 503
+        if not seller_lookup_lock.acquire(blocking=False):
+            return jsonify(error="已有卖家精灵查询正在运行，请等待该次查询完成。"), 409
+        try:
+            return jsonify(result_traffic.lookup_sellers(get_request_json().get("items"), seller_provider))
+        except LookupError as error:
+            return jsonify(error=str(error)), 404
+        except SellerSpriteError as error:
+            return jsonify(error=str(error), chargedUnits=error.charged_units), 502
+        finally:
+            seller_lookup_lock.release()
 
     def get_result_traffic_run(run_id):
         run = database.get_run(run_id) if is_id(run_id) else None
