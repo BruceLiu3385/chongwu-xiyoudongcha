@@ -564,6 +564,22 @@ a.batch-list-name:hover { color: var(--brand-deep); text-decoration: underline; 
 .saved-traffic-options .checkbox-field { align-items: center; padding: 1px 0; cursor: pointer; }
 .saved-traffic-options input { margin: 0; }
 .saved-traffic-job { padding-top: 6px; border-top: 1px solid var(--line); }
+.saved-traffic-job.saved-traffic-progress-panel { display: grid; gap: 5px; min-width: 0; padding-top: 8px; }
+.saved-traffic-job-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 12px; }
+.saved-traffic-progress-panel h4 { margin: 0; color: var(--ink); font-size: 12px; font-weight: 690; }
+.saved-traffic-progress-panel .screen-progress { height: 5px; margin: 0; }
+.saved-traffic-progress-panel :is(.field-note, .notice) { overflow-wrap: anywhere; }
+.saved-traffic-progress-panel .notice { font-variant-numeric: tabular-nums; }
+.saved-traffic-detail-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 7px; min-width: 0; }
+.saved-traffic-progress-detail { display: grid; align-content: start; gap: 3px; min-width: 0; padding: 6px 8px; border: 1px solid var(--line-light); border-radius: var(--control-radius); background: var(--surface); }
+.saved-traffic-field-rows, .saved-traffic-recent-rows { display: grid; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.saved-traffic-field-rows > li, .saved-traffic-recent-rows > li { min-width: 0; padding-block: 4px; }
+.saved-traffic-field-rows > li + li, .saved-traffic-recent-rows > li + li { border-top: 1px solid var(--line-light); }
+.saved-traffic-field-summary, .saved-traffic-recent-rows > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 8px; }
+.saved-traffic-field-summary strong { color: var(--ink); font-size: 12px; font-weight: 650; }
+.saved-traffic-recent-rows { max-height: 11rem; overflow: auto; }
+.saved-traffic-recent-rows time { white-space: nowrap; }
+.saved-traffic-recent-outcome { max-width: 100%; white-space: normal; }
 .saved-traffic-estimate, .saved-traffic-job .field-note { font-variant-numeric: tabular-nums; }
 .saved-traffic-estimate { color: var(--positive); }
 #saved-traffic-wait { color: var(--warning); }

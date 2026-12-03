@@ -7,6 +7,7 @@
   const sellerItemLimit = 20;
   const numberFormat = new Intl.NumberFormat("zh-CN");
   const dateTimeFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "short", timeStyle: "short" });
+  const clockFormat = new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
   const positions = [
     ["or", "自然搜索"], ["ac", "Amazon’s Choice"], ["sp", "商品推广"],
     ["sb", "品牌推广"], ["sbv", "品牌视频广告"],
@@ -16,7 +17,9 @@
     partial: "部分完成", failed: "查询失败", cancelled: "已终止", interrupted: "已中断",
   };
   const detailLabels = { available: "已取得", noData: "无可用数据", failed: "查询失败", skipped: "已跳过",
-    unconfirmed: "待确认", pending: "待查询", partial: "部分取得" };
+    unconfirmed: "待确认", pending: "待查询", partial: "部分取得", unknown: "旧记录未分项" };
+  const fieldLabels = { scores: "两期流量得分", keywordCounts: "近 7 天关键词数", productInfo: "商品资料" };
+  const outcomeOrder = ["available", "noData", "partial", "failed", "unconfirmed", "pending", "unknown"];
   const selected = new Map();
   let batchId = "";
   let scopeVersion = 0;
@@ -30,7 +33,8 @@
   let stopTarget = null;
   let polling = false;
   let pollTimer = null;
-  let waitTimer = null;
+  let displayTimer = null;
+  let renderedDetails = "";
   let localError = "";
   let detailTrigger = null;
   let sellerLookupConfigured = false;
@@ -81,17 +85,155 @@
     return result.job ?? result;
   }
 
-  function resetWait() {
-    clearTimeout(waitTimer);
-    const wait = active(job) && !stopPending() ? (job.rateWait ?? job.rateLimit) : null;
-    const node = byId("saved-traffic-wait");
-    node.hidden = !wait;
-    if (!wait) return;
-    const until = Date.parse(wait.until);
-    const seconds = Number.isFinite(until) ? Math.max(0, Math.ceil((until - Date.now()) / 1000)) : null;
-    label("saved-traffic-wait", seconds === null ? "西柚限频，等待后自动重试。" : seconds === 0
-      ? "等待时间已到，正在恢复查询。" : `西柚限频，预计 ${number(seconds)} 秒后自动重试。`);
-    if (visible && seconds > 0) waitTimer = setTimeout(resetWait, 1000);
+  function positionText(value) {
+    if (typeof value !== "string" || !value) return "";
+    const code = value.toLowerCase();
+    const position = positions.find(([key]) => key === code);
+    return position ? `${position[1]}（${code.toUpperCase()}）` : code.toUpperCase();
+  }
+
+  function itemDescription(item) {
+    return [item.country, item.asin, fieldLabels[item.field], positionText(item.position)].filter(Boolean).join(" · ");
+  }
+
+  function jobFields(value) {
+    return Object.entries(fieldLabels).flatMap(([key, name]) => {
+      const data = value?.fields?.[key];
+      return Number.isFinite(data?.total) && data.total > 0 ? [{ key, name, data }] : [];
+    });
+  }
+
+  function estimateRemaining(now, start, waitSeconds) {
+    const observed = Date.parse(job.updatedAt);
+    const elapsed = ((Number.isFinite(observed) ? Math.min(now, observed) : now) - start) / 1000;
+    const fields = jobFields(job);
+    if (elapsed < 10 || !fields.length || fields.some(({ data }) => !Number.isFinite(data.processed))) return null;
+    const done = fields.reduce((sum, { data }) => sum + Math.max(0, Math.min(data.processed, data.total)), 0);
+    const total = fields.reduce((sum, { data }) => sum + data.total, 0);
+    if (done < 3) return null;
+    if (done >= total) return "即将结束";
+    const seconds = (elapsed / done) * (total - done) + (waitSeconds || 0);
+    const rounded = seconds < 60 ? Math.ceil(seconds / 5) * 5 : Math.ceil(seconds / 60) * 60;
+    return `约 ${window.batchWorkbench.formatElapsed(rounded, false)}`;
+  }
+
+  function queueDetails() {
+    if (!Number.isFinite(job.queueAhead)) return [];
+    if (job.queueAhead === 0) return ["等待后台开始"];
+    const ahead = `前方还有 ${number(job.queueAhead)} 个任务`;
+    const task = job.blockingTask;
+    if (!task) return [ahead];
+    const kind = { enrichment: "批次补查", screen: "初筛", "result-flow": "结果集补查" }[task.kind];
+    const stage = typeof task.stage === "string" && task.stage !== "null" ? task.stage.trim() : "";
+    const hasStageCount = Boolean(stage && Number.isFinite(task.stageProcessed) && task.stageTotal > 0);
+    const processed = hasStageCount ? task.stageProcessed : task.processed;
+    const total = hasStageCount ? task.stageTotal : task.total;
+    const count = Number.isFinite(processed) && total > 0
+      ? `（已处理 ${number(processed)} / ${number(total)}${hasStageCount ? "" : " 个 ASIN"}）` : "";
+    return [ahead, `前方任务 ${stage || kind || "处理中"}${count}`];
+  }
+
+  function renderJobClock() {
+    clearTimeout(displayTimer);
+    if (!job) return;
+    const now = Date.now();
+    const inFlight = active(job);
+    const ending = stopPending();
+    const waiting = inFlight && !ending ? (job.rateWait ?? job.rateLimit) : null;
+    const until = Date.parse(waiting?.until);
+    const waitSeconds = Number.isFinite(until) ? Math.max(0, Math.ceil((until - now) / 1000)) : null;
+    const attempt = Number.isFinite(waiting?.attempt) && waiting.attempt > 0 ? `第 ${number(waiting.attempt)} 次重试` : "自动重试";
+    const retry = attempt === "自动重试" ? attempt : `进行${attempt}`;
+    const waitText = !waiting ? "" : waitSeconds === null ? `西柚限频，等待后${retry}。`
+      : waitSeconds === 0 ? `限频等待时间已到，正在恢复查询（${attempt}）。`
+      : `西柚限频，预计 ${number(waitSeconds)} 秒后${retry}。`;
+    label("saved-traffic-wait", waitText).hidden = !waitText;
+
+    const queued = job.status === "queued";
+    const started = Date.parse(job.startedAt);
+    const created = Date.parse(job.createdAt);
+    const opened = queued || !Number.isFinite(started) ? created : started;
+    const ended = Date.parse(job.endedAt || job.updatedAt);
+    const elapsed = ((inFlight ? now : ended) - opened) / 1000;
+    const parts = [];
+    if (Number.isFinite(elapsed) && elapsed >= 0) {
+      parts.push(`${queued ? "已排队" : inFlight ? "已耗时" : "总耗时"} ${window.batchWorkbench.formatElapsed(elapsed)}`);
+    }
+    if (queued && !ending) parts.push(...queueDetails());
+    if (inFlight && !queued && !ending && Number.isFinite(started)) {
+      const remaining = estimateRemaining(now, started, waitSeconds);
+      parts.push(remaining ? `预计剩余 ${remaining}` : "预计剩余时间估算中");
+    }
+    const timing = parts.join(" · ");
+    label("saved-traffic-timing", timing).hidden = !timing;
+
+    const current = inFlight && !queued ? job.current : null;
+    const currentElapsed = (now - Date.parse(current?.startedAt)) / 1000;
+    let currentText = "";
+    if (current?.asin) {
+      const index = Number.isFinite(current.index) && current.index > 0
+        ? current.index : Number.isFinite(job.processed) && job.processed < job.total ? job.processed + 1 : null;
+      const ordinal = index ? `当前第 ${number(index)}${job.total > 0 ? ` / ${number(job.total)}` : ""} 个 ASIN` : "当前补查";
+      const group = Number.isFinite(current.groupSize) && current.groupSize > 1
+        ? `本次请求含 ${number(current.groupSize)} 个 ASIN` : "";
+      const duration = Number.isFinite(currentElapsed) && currentElapsed >= 0
+        ? `本项已用 ${window.batchWorkbench.formatElapsed(currentElapsed)}` : "";
+      currentText = [ordinal, itemDescription(current), group, duration].filter(Boolean).join(" · ");
+    }
+    label("saved-traffic-current", currentText).hidden = !currentText;
+    if (visible && inFlight && (Number.isFinite(elapsed) || Number.isFinite(currentElapsed) || waitSeconds > 0)) {
+      displayTimer = setTimeout(renderJobClock, 1000);
+    }
+  }
+
+  function outcomeSummary(data) {
+    return outcomeOrder.flatMap(key => Number.isFinite(data[key]) && data[key] > 0
+      ? [`${detailLabels[key]} ${number(data[key])}`] : []).join(" · ");
+  }
+
+  function fieldRow(name, progress, outcomes) {
+    const item = element("li");
+    const heading = element("div", "saved-traffic-field-summary");
+    heading.append(element("strong", "", name));
+    if (progress) heading.append(element("span", "field-note", progress));
+    item.append(heading);
+    if (outcomes) item.append(element("p", "field-note", outcomes));
+    return item;
+  }
+
+  function recentRow(item) {
+    const row = element("li");
+    row.append(element("span", "field-note", itemDescription(item)));
+    const time = Date.parse(item.at);
+    if (Number.isFinite(time)) {
+      const clock = element("time", "field-note", clockFormat.format(time));
+      clock.dateTime = item.at;
+      clock.title = dateTimeFormat.format(time);
+      row.append(clock);
+    }
+    const result = [detailLabels[item.status] || "待确认", Number.isFinite(item.count) ? `${number(item.count)} 个词` : ""]
+      .filter(Boolean).join(" · ");
+    const color = { available: " is-good", failed: " is-error", partial: " is-warn", unconfirmed: " is-warn" }[item.status] || "";
+    row.append(element("span", "status-pill saved-traffic-recent-outcome" + color, result));
+    return row;
+  }
+
+  function renderJobDetails() {
+    const signature = JSON.stringify([job.id, job.fields, job.counts, job.recent]);
+    if (signature === renderedDetails) return;
+    renderedDetails = signature;
+    const fields = jobFields(job).map(({ key, name, data }) => {
+      const unit = key === "keywordCounts" ? "项（ASIN × 来源）" : " 个 ASIN";
+      return fieldRow(name, `已处理 ${number(data.processed)} / ${number(data.total)}${unit}`, outcomeSummary(data));
+    });
+    const legacy = !fields.length && outcomeSummary(job.counts || {});
+    if (legacy) fields.push(fieldRow("旧记录汇总", "", legacy));
+    const recent = Array.isArray(job.recent) ? job.recent.filter(item => item?.asin && item?.field).slice(-8).reverse() : [];
+    byId("saved-traffic-field-rows").replaceChildren(...fields);
+    byId("saved-traffic-recent-rows").replaceChildren(...recent.map(recentRow));
+    byId("saved-traffic-fields").hidden = !fields.length;
+    byId("saved-traffic-recent").hidden = !recent.length;
+    byId("saved-traffic-detail-panels").hidden = !fields.length && !recent.length;
   }
 
   function stopPending() {
@@ -108,19 +250,28 @@
       const status = stopPending() ? "正在终止" : statusLabels[job.status] || job.status;
       const credits = job.credits != null ? `实际消耗 ${number(job.credits)} Credits` : job.knownCredits != null
         ? `已确认 ${number(job.knownCredits)} Credits，计费待核对` : "计费待核对";
-      const progress = job.cached ? "已复用此前补查结果" : `${status} · 已处理 ${number(job.processed ?? 0)} / ${number(job.total)}`;
+      const total = Number.isFinite(job.total) ? job.total : null;
+      const processed = Number.isFinite(job.processed) ? job.processed : null;
+      const unitLabel = total !== null && processed !== null ? `已处理 ${number(processed)} / ${number(total)} 个 ASIN` : "";
+      const progress = job.cached ? "已复用此前补查结果" : [status, unitLabel].filter(Boolean).join(" · ");
       const counts = [Number.isFinite(job.matchedCount) ? `筛选命中 ${number(job.matchedCount)} 个` : "",
         Number.isFinite(job.skippedCount) ? `已跳过 ${number(job.skippedCount)} 个` : ""].filter(Boolean);
       label("saved-traffic-progress", [...counts, progress, credits].join(" · "));
-      const current = active(job) && job.current;
-      const field = { scores: "流量得分", keywordCounts: "关键词数", productInfo: "商品资料" }[current?.field];
-      const currentText = current?.asin ? [current.country, current.asin, field, current.position?.toUpperCase()]
-        .filter(Boolean).join(" · ") : "";
-      label("saved-traffic-current", currentText ? `当前 ${currentText}` : "").hidden = !currentText;
+      const meter = byId("saved-traffic-meter");
+      meter.hidden = !(total > 0 && processed !== null);
+      if (!meter.hidden) {
+        meter.max = total;
+        meter.value = Math.max(0, Math.min(total, processed));
+        meter.setAttribute("aria-valuetext", unitLabel);
+      }
+      const uncertain = job.unconfirmedCalls > 0
+        ? `${number(job.unconfirmedCalls)} 次已发出的请求待核对结果和 Credits。` : "";
+      label("saved-traffic-unconfirmed", uncertain).hidden = !uncertain;
+      renderJobDetails();
     }
     const errorText = localError || (!active(job) && (job?.error?.message || job?.error)) || "";
     label("saved-traffic-error", errorText).hidden = !errorText;
-    resetWait();
+    renderJobClock();
   }
 
   function renderControls() {
@@ -297,7 +448,7 @@
     polling = true;
     try {
       const latest = await request(`${endpoint}/${encodeURIComponent(id)}`);
-      if (scope !== scopeVersion || job?.id !== id) return;
+      if (scope !== scopeVersion || job?.id !== id || (!active(job) && active(latest))) return;
       const changed = latest.processed !== job.processed || !active(latest);
       job = latest;
       if (!active(job)) stopping = null;
@@ -375,7 +526,7 @@
     try {
       const latest = await request(`${endpoint}/${encodeURIComponent(id)}/stop`, {});
       if (scope !== scopeVersion || job?.id !== id) return;
-      if (active(job) || !active(latest)) job = latest;
+      if (active(job) || !active(latest)) job = { ...job, ...latest };
       if (!active(job)) {
         stopping = null;
         if (visible) void refreshRows();

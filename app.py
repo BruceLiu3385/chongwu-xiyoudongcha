@@ -22,7 +22,7 @@ from backend.discovery import DiscoveryError, XiyouDiscovery
 from backend.enrichment import EnrichmentConflict, EnrichmentStore, EnrichmentUnavailable
 from backend.enrichment_outcomes import FIELDS, OUTCOMES, field_details, field_summary
 from backend.enrichment_recovery import EnrichmentJournal, rate_wait, recoverable_enrichments, remaining_wait
-from backend.result_traffic import KIND as RESULT_TRAFFIC_KIND, ResultTraffic
+from backend.result_traffic import KIND as RESULT_TRAFFIC_KIND, ResultTraffic, result_job_progress
 from backend.screening import COUNTRIES, resume_amazon_scope, screen_candidates, validate_screen_request
 from backend.selection_excel import EXCEL_MIME, make_selection_xlsx
 from backend.selection_export import make_selection_csv
@@ -70,7 +70,7 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
     credit_status = credits if credits is not None else CreditStatus(mcp)
     executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="screening")
     job_lock = threading.Lock()
-    pending_jobs = set()
+    pending_jobs = {}
     job_waits = {}
     enrichment_jobs = {}
 
@@ -91,7 +91,7 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
     def release_screen_job(run_id):
         with job_lock:
             job_waits.pop(run_id, None)
-            pending_jobs.discard(run_id)
+            pending_jobs.pop(run_id, None)
             enrichment_jobs.pop(run_id, None)
 
     def enrichment_activity(run_id):
@@ -360,7 +360,7 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
             if future.cancel():
                 journal.finish_cancelled()
                 enrichment_jobs.pop(run_id)
-                pending_jobs.discard(run_id)
+                pending_jobs.pop(run_id, None)
                 return jsonify(run=database.get_run(run_id))
             return jsonify(run={**run, "cancelRequested": True}), 202
 
@@ -387,7 +387,7 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
 
     def submit_enrichment(run_id, payload=None, *, whole_category=False, prior=None):
         stop_event = threading.Event()
-        pending_jobs.add(run_id)
+        pending_jobs[run_id] = None
         future = executor.submit(execute_enrichment, run_id, payload, stop_event, whole_category=whole_category,
                                  prior=prior)
         enrichment_jobs[run_id] = stop_event, future
@@ -658,10 +658,37 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
         status = "completed" if run["status"] == "succeeded" else run["status"]
         payload = run["request"] or {}
         scope = {key: payload[key] for key in ("scope", "matchedCount", "skippedCount") if key in payload}
-        return {**(run["data"] or {}), **journal.progress(),
+        activity = enrichment_activity(run_id) if active else {}
+        if status == "queued":
+            activity.update(result_queue_progress(run_id))
+        return {**result_job_progress(run), **journal.progress(),
                 **scope, "id": run_id, "batchId": payload.get("batchId"),
                 "status": status, "processed": run["completed"], "total": run["items"],
-                "credits": run["credits"], "error": run["error"], **(enrichment_activity(run_id) if active else {})}
+                "credits": run["credits"], "error": run["error"], **activity}
+
+    def result_queue_progress(run_id):
+        with job_lock:
+            ordered = list(pending_jobs)
+        if run_id not in ordered:
+            return {}
+        ahead = ordered.index(run_id)
+        progress = {"queueAhead": ahead}
+        if not ahead:
+            return progress
+        with database.session() as cursor:
+            cursor.execute("""
+                SELECT kind, items, completed,
+                       JSON_UNQUOTE(JSON_EXTRACT(response_json, '$.stage')) AS stage,
+                       JSON_EXTRACT(response_json, '$.stageProgress') AS stage_progress
+                FROM workbench_runs WHERE id = %s AND status IN ('queued', 'running')
+            """, (ordered[0],))
+            row = cursor.fetchone()
+        if row:
+            stage = json.loads(row["stage_progress"] or "null") or {}
+            progress["blockingTask"] = {"kind": row["kind"], "processed": row["completed"], "total": row["items"],
+                                        "stage": row["stage"], "stageProcessed": stage.get("processed"),
+                                        "stageTotal": stage.get("total")}
+        return progress
 
     def execute_result_traffic(run_id, stop_event):
         try:
@@ -685,7 +712,7 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
 
     def submit_result_traffic(run_id):
         stop_event = threading.Event()
-        pending_jobs.add(run_id)
+        pending_jobs[run_id] = None
         future = executor.submit(execute_result_traffic, run_id, stop_event)
         enrichment_jobs[run_id] = stop_event, future
 
@@ -776,7 +803,7 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
                 stop_event.set()
                 if future.cancel():
                     result_traffic.finish_cancelled(run_id)
-                    pending_jobs.discard(run_id)
+                    pending_jobs.pop(run_id, None)
                     enrichment_jobs.pop(run_id)
                 else:
                     return jsonify(id=run_id, status=run["status"], cancelRequested=True), 202
@@ -907,7 +934,7 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
                 if len(pending_jobs) >= MAX_WAITING_JOBS:
                     return jsonify(error="任务队列已满，请等待已有任务完成。"), 409
                 work = batches.queue_screen_resume(run_id, expected)
-                pending_jobs.add(run_id)
+                pending_jobs[run_id] = None
                 executor.submit(execute_screen_resume, run_id, work)
         except ScreenResumeConflict as error:
             return jsonify(error=str(error)), 409
@@ -1007,7 +1034,7 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
                           database.new_run("screen", title, payload, total))
             except LookupError as error:
                 return jsonify(error=str(error)), 404
-            pending_jobs.add(run_id)
+            pending_jobs[run_id] = None
             executor.submit(execute_screen, run_id, batch_id, payload)
         return jsonify(runId=run_id), 202
 

@@ -439,14 +439,30 @@
             <p class="field-note">每个 ASIN 的预计消耗为商品资料最多 2 Credits，分来源得分通常 2 Credits，关键词数最多 5 Credits。卖家信息可在商品详情录入。</p>
             <p id="saved-traffic-estimate" class="field-note saved-traffic-estimate" hidden></p>
             <p id="saved-traffic-filtered-note" class="field-note">应用筛选条件后，可批量补查全部命中商品。</p>
-            <div id="saved-traffic-job" class="saved-traffic-job" hidden>
-              <div>
-                <p id="saved-traffic-progress" class="field-note" role="status"></p>
-                <p id="saved-traffic-current" class="field-note" hidden></p>
-                <p id="saved-traffic-wait" class="field-note" hidden></p>
+            <section id="saved-traffic-job" class="saved-traffic-job saved-traffic-progress-panel" aria-labelledby="saved-traffic-job-title" hidden>
+              <div class="saved-traffic-job-heading">
+                <div>
+                  <h4 id="saved-traffic-job-title">补查进度</h4>
+                  <p id="saved-traffic-progress" class="field-note" role="status"></p>
+                </div>
+                <button id="saved-traffic-stop" type="button" class="button button-small batch-enrich-stop" hidden>终止补查</button>
               </div>
-              <button id="saved-traffic-stop" type="button" class="button button-small" hidden>终止补查</button>
-            </div>
+              <progress id="saved-traffic-meter" class="screen-progress" aria-label="补查 ASIN 完成进度" hidden></progress>
+              <p id="saved-traffic-timing" class="field-note" hidden></p>
+              <p id="saved-traffic-current" class="field-note" hidden></p>
+              <p id="saved-traffic-wait" class="notice notice-warning" role="status" hidden></p>
+              <p id="saved-traffic-unconfirmed" class="field-note" hidden></p>
+              <div id="saved-traffic-detail-panels" class="saved-traffic-detail-panels" hidden>
+                <section id="saved-traffic-fields" class="saved-traffic-progress-detail" aria-labelledby="saved-traffic-fields-title" hidden>
+                  <h4 id="saved-traffic-fields-title">分项进度</h4>
+                  <ul id="saved-traffic-field-rows" class="saved-traffic-field-rows" role="list"></ul>
+                </section>
+                <section id="saved-traffic-recent" class="saved-traffic-progress-detail" aria-labelledby="saved-traffic-recent-title" hidden>
+                  <h4 id="saved-traffic-recent-title">最近更新</h4>
+                  <ol id="saved-traffic-recent-rows" class="saved-traffic-recent-rows" role="list" aria-labelledby="saved-traffic-recent-title" tabindex="0"></ol>
+                </section>
+              </div>
+            </section>
             <p id="saved-traffic-error" class="notice notice-error" role="alert" hidden></p>
             <div id="saved-seller-lookup" class="saved-traffic-job" hidden>
               <div>

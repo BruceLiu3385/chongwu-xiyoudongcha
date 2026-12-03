@@ -18,6 +18,8 @@ from .xiyou import check_enrichment_cancelled
 KIND = "result-flow"
 POSITIONS = ("or", "ac", "sp", "sb", "sbv")
 FIELDS = ("scores", "keywordCounts", "productInfo")
+PROGRESS_OUTCOMES = ("available", "noData", "partial", "failed", "unconfirmed", "unknown")
+RECENT_RESULTS_LIMIT = 8
 FINISHED_LOOKUPS = {"available", "noData", "unconfirmed"}
 MAX_ITEMS = 100
 
@@ -63,6 +65,71 @@ def _known_seller(seller):
 
 def _inflight_outcome():
     return {"status": "unconfirmed", "error": "中断前的西柚请求结果和计费待核对。"}
+
+
+def _item_lookups(item):
+    lookups = [("keywordCounts", code) for code in item["positions"]]
+    if item["scores"]:
+        lookups.insert(0, ("scores", None))
+    if item.get("productInfo"):
+        lookups.append(("productInfo", None))
+    return lookups
+
+
+def _field_totals(items):
+    return {"scores": sum(bool(item["scores"]) for item in items),
+            "keywordCounts": sum(len(item["positions"]) for item in items),
+            "productInfo": sum(bool(item.get("productInfo")) for item in items)}
+
+
+def _field_outcomes(progress, items, completed):
+    if "fieldOutcomes" in progress:
+        return progress["fieldOutcomes"]
+    # Older jobs know which units were processed but only saved combined outcomes.
+    totals = _field_totals(items[:completed])
+    if completed < len(items):
+        unfinished = sum(progress.get("counts", {}).values()) - sum(totals.values())
+        for field, _ in _item_lookups(items[completed])[:max(0, unfinished)]:
+            totals[field] += 1
+    return {field: {"unknown": count} for field, count in totals.items() if count}
+
+
+def _record_outcome(progress, current, data):
+    status = data["status"]
+    counts = progress.setdefault("counts", {})
+    counts[status] = counts.get(status, 0) + 1
+    statuses = progress["fieldOutcomes"].setdefault(current["field"], {})
+    statuses[status] = statuses.get(status, 0) + 1
+    entry = {key: current[key] for key in ("country", "asin", "field", "position") if key in current}
+    entry.update(status=status, at=datetime.now(timezone.utc).isoformat())
+    if data.get("count") is not None:
+        entry["count"] = data["count"]
+    progress["recent"] = [*progress.get("recent", [])[-(RECENT_RESULTS_LIMIT - 1):], entry]
+
+
+def result_job_progress(run):
+    payload = run["request"] or {}
+    items = payload.get("items", [])
+    data = run["data"] or {}
+    outcomes = _field_outcomes(data, items, run["completed"] or 0)
+    totals = payload.get("fieldTotals") or _field_totals(items)
+    fields = {}
+    for field, total in totals.items():
+        if total:
+            counts = {status: outcomes.get(field, {}).get(status, 0) for status in PROGRESS_OUTCOMES}
+            processed = sum(counts.values())
+            fields[field] = {**counts, "total": total, "processed": processed, "pending": total - processed}
+    active = run["status"] in {"queued", "running"}
+    current = data.get("current") if run["status"] == "running" else None
+    if current:
+        current = dict(current)
+        current.setdefault("index", (run["completed"] or 0) + 1)
+        if group := current.pop("asins", None):
+            current["groupSize"] = len(group)
+    return {"fields": fields, "recent": data.get("recent", []), "counts": data.get("counts", {}),
+            "current": current, "createdAt": run.get("createdAt"), "updatedAt": run.get("updatedAt"),
+            "startedAt": data.get("startedAt"),
+            "endedAt": None if active else data.get("endedAt") or run.get("updatedAt")}
 
 
 def _keyword_summary(outcomes):
@@ -159,11 +226,12 @@ class ResultTraffic:
             has_traffic = any(job["scores"] or job["positions"] for job in planned)
             label = "商品资料与流量" if has_product and has_traffic else "商品资料" if has_product else "流量"
             title = f"结果集{label}补查 · {len(planned)} 个 ASIN"
+            payload = {"batchId": batch_id, "items": planned, "options": options,
+                       "fieldTotals": _field_totals(planned), **summary}
             cursor.execute("""
                 INSERT INTO workbench_runs (id, kind, title, status, items, completed, credits, request_json)
                 VALUES (%s, %s, %s, 'queued', %s, 0, 0, %s)
-            """, (run_id, KIND, title, len(planned),
-                  json_value({"batchId": batch_id, "items": planned, "options": options, **summary})))
+            """, (run_id, KIND, title, len(planned), json_value(payload)))
             cursor.execute("INSERT INTO workbench_enrichment_state (run_id) VALUES (%s)", (run_id,))
         return run_id, summary
 
@@ -262,8 +330,12 @@ class ResultTraffic:
 
     def finish_cancelled(self, run_id):
         with transaction(self.database) as cursor:
-            cursor.execute("SELECT response_json FROM workbench_runs WHERE id = %s FOR UPDATE", (run_id,))
-            current = (json.loads(cursor.fetchone()["response_json"] or "{}")).get("current")
+            cursor.execute("SELECT request_json, response_json, completed FROM workbench_runs WHERE id = %s FOR UPDATE",
+                           (run_id,))
+            row = cursor.fetchone()
+            progress = json.loads(row["response_json"] or "{}")
+            current = progress.pop("current", None)
+            progress["endedAt"] = datetime.now(timezone.utc).isoformat()
             cursor.execute("""UPDATE workbench_enrichment_calls SET state = 'unconfirmed'
                               WHERE run_id = %s AND state = 'inflight'""", (run_id,))
             unconfirmed = cursor.rowcount
@@ -273,13 +345,17 @@ class ResultTraffic:
                     unconfirmed_calls = unconfirmed_calls + %s WHERE run_id = %s
                 """, (unconfirmed, run_id))
                 if current:
-                    payload = {**_inflight_outcome(), "queriedAt": datetime.now(timezone.utc).isoformat()}
+                    items = json.loads(row["request_json"]).get("items", [])
+                    progress["fieldOutcomes"] = _field_outcomes(progress, items, row["completed"] or 0)
+                    payload = {**_inflight_outcome(), "queriedAt": progress["endedAt"]}
                     for asin in current.get("asins") or [current["asin"]]:
-                        self._write(cursor, {**current, "asin": asin}, current["field"], payload, current.get("position"))
+                        item = {**current, "asin": asin}
+                        self._write(cursor, item, current["field"], payload, current.get("position"))
+                        _record_outcome(progress, item, payload)
             cursor.execute("""
                 UPDATE workbench_runs SET status = 'cancelled', credits = IF(%s, NULL, credits),
-                error = '已终止结果集补查，已取得的数据已保存。' WHERE id = %s
-            """, (bool(unconfirmed), run_id))
+                error = '已终止结果集补查，已取得的数据已保存。', response_json = %s WHERE id = %s
+            """, (bool(unconfirmed), json_value(progress), run_id))
 
     def _save(self, item, kind, payload, position=None):
         with transaction(self.database) as cursor:
@@ -328,8 +404,11 @@ class ResultTraffic:
         run_id = run["id"]
         items = run["request"]["items"]
         progress = run["data"] or {}
-        counts = progress.get("counts", {})
         processed = run["completed"] or 0
+        progress["fieldOutcomes"] = _field_outcomes(progress, items, processed)
+        if "startedAt" not in progress:
+            progress["startedAt"] = None if processed or progress.get("current") else datetime.now(timezone.utc).isoformat()
+        previous_current = progress.pop("current", None)
         product_groups = {}
         for item in items:
             if item.get("productInfo"):
@@ -342,24 +421,24 @@ class ResultTraffic:
                 for member in chunk:
                     product_group_by_item[member["country"], member["asin"]] = chunk
         product_results = {}
-        self.database.update_run(run_id, status="running")
-        for item in items[processed:]:
+        self.database.update_run(run_id, status="running", response_json={**progress, "current": previous_current})
+        for item_index in range(processed, len(items)):
+            item = items[item_index]
             country, asin = item["country"], item["asin"]
-            lookups = ([("scores", None)] if item["scores"] else []) + [
-                ("keywordCounts", code) for code in item["positions"]]
-            if item.get("productInfo"):
-                lookups.append(("productInfo", None))
-            outcomes = []
-            for field, position in lookups:
+            lookups = _item_lookups(item)
+            for step in range(progress.get("itemStep", 0), len(lookups)):
+                field, position = lookups[step]
                 check_enrichment_cancelled(stop_event)
-                current = {"country": country, "asin": asin, "field": field}
+                current = {"country": country, "asin": asin, "field": field, "index": item_index + 1,
+                           "startedAt": datetime.now(timezone.utc).isoformat()}
                 if position:
                     current["position"] = position
                 if field == "productInfo":
                     group = product_group_by_item[country, asin]
                     group_key = country, group[0]["asin"]
-                    current["asins"] = [member["asin"] for member in group]
-                self.database.update_run(run_id, response_json={"current": current, "counts": counts})
+                    if group_key not in product_results:
+                        current["asins"] = [member["asin"] for member in group]
+                self.database.update_run(run_id, response_json={**progress, "current": current})
                 if position:
                     data = _read_keyword(mcp, journal, stop_event, asin, country, position)
                 elif field == "productInfo":
@@ -374,22 +453,27 @@ class ResultTraffic:
                 if field != "productInfo":
                     data.setdefault("queriedAt", datetime.now(timezone.utc).isoformat())
                     self._save(item, field, data, position)
-                outcomes.append(data["status"])
                 if data.get("blocking"):
-                    for outcome in outcomes:
-                        counts[outcome] = counts.get(outcome, 0) + 1
-                    self.database.update_run(run_id, status="partial" if processed or len(outcomes) > 1 else "failed",
+                    for affected_asin in current.get("asins") or [asin]:
+                        _record_outcome(progress, {**current, "asin": affected_asin}, data)
+                    progress["endedAt"] = datetime.now(timezone.utc).isoformat()
+                    self.database.update_run(run_id, status="partial" if item_index or step else "failed",
                                              error=(data.get("error") or "西柚暂时无法补查。")[:1200],
-                                             response_json={"current": current, "counts": counts})
+                                             response_json=progress)
                     return
-            for outcome in outcomes:
-                counts[outcome] = counts.get(outcome, 0) + 1
-            processed += 1
-            self.database.update_run(run_id, completed=processed, response_json={"counts": counts})
+                _record_outcome(progress, current, data)
+                # Save the next lookup and its outcome together. If interrupted earlier, the journal
+                # supplies the same response for the unrecorded step without another provider call.
+                item_done = step + 1 == len(lookups)
+                progress["itemStep"] = 0 if item_done else step + 1
+                self.database.update_run(run_id, completed=item_index + int(item_done), response_json=progress)
         check_enrichment_cancelled(stop_event)
+        progress["endedAt"] = datetime.now(timezone.utc).isoformat()
+        counts = progress.get("counts", {})
         problem = any(counts.get(key) for key in ("failed", "unconfirmed", "partial"))
         self.database.update_run(run_id, status="partial" if problem else "succeeded",
-                                 error="部分项目未取得，请查看商品明细。" if problem else None)
+                                 error="部分项目未取得，请查看商品明细。" if problem else None,
+                                 response_json=progress)
 
 
 def _read_keyword(mcp, journal, stop_event, asin, country, position):

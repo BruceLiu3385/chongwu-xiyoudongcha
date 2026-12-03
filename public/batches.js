@@ -1922,5 +1922,6 @@
   window.batchWorkbench = {
     show, openBatch, selectCategory, renderRun, rowCheckbox, rowBadges, addFilteredSelection, updateSavedResultControls,
     hasCategories: () => amazonCategories(state.batch).length > 0, setBusy, syncSelection, refreshActive, setEnrichmentConnections,
+    formatElapsed,
   };
 })();
