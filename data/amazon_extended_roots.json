@@ -1,0 +1,94 @@
+{
+  "sources": {
+    "AE": [
+      "https://www.amazon.ae/gp/bestsellers",
+      "https://www.amazon.ae/gp/bestsellers/kitchen",
+      "https://www.amazon.ae/gp/bestsellers/electronics",
+      "https://www.amazon.ae/b?node=12050239031",
+      "https://www.amazon.ae/b?node=92555872031",
+      "https://www.amazon.ae/b?node=11498088031",
+      "https://www.amazon.ae/b?node=11497860031",
+      "https://www.amazon.ae/b?node=15150009031",
+      "https://www.amazon.ae/b?node=16402718031",
+      "https://www.amazon.ae/s?rh=n%3A15172573031",
+      "https://www.amazon.ae/b?node=15150408031",
+      "https://www.amazon.ae/b?node=11601213031",
+      "https://www.amazon.ae/b?node=11995845031",
+      "https://www.amazon.ae/b?node=12122829031",
+      "https://www.amazon.ae/s?rh=n%3A15300169031"
+    ],
+    "BR": [
+      "https://www.amazon.com.br/gp/bestsellers",
+      "https://www.amazon.com.br/gp/bestsellers/kitchen",
+      "https://www.amazon.com.br/b?node=16191000011",
+      "https://www.amazon.com.br/b?node=16209062011",
+      "https://www.amazon.com.br/b?node=19392009011"
+    ],
+    "SA": [
+      "https://www.amazon.sa/-/en/gp/bestsellers",
+      "https://www.amazon.sa/-/en/b?node=12463163031",
+      "https://www.amazon.sa/-/en/b?node=12463333031",
+      "https://www.amazon.sa/-/en/b?node=12463391031",
+      "https://www.amazon.sa/-/en/b?node=16973185031",
+      "https://www.amazon.sa/-/en/b?node=92555887031",
+      "https://www.amazon.sa/-/en/b?node=16895294031",
+      "https://www.amazon.sa/-/en/b?node=85456420031",
+      "https://www.amazon.sa/-/en/b?node=16919411031",
+      "https://www.amazon.sa/-/en/s?rh=n%3A16630490031",
+      "https://www.amazon.sa/-/en/b?node=12463219031"
+    ]
+  },
+  "markets": {
+    "AE": [
+      ["11497631031", "Amazon Fashion"],
+      ["15149780031", "Appliances"],
+      ["11498030031", "Automotive Parts & Accessories"],
+      ["11498087031", "Baby"],
+      ["11497859031", "Beauty & Personal Care"],
+      ["11497688031", "Books"],
+      ["11497745031", "Computer & Accessories"],
+      ["11601326031", "Electronics"],
+      ["15150008031", "Grocery & Gourmet Food"],
+      ["11601440031", "Health, Household & Baby Care"],
+      ["11497973031", "Kitchen & Dining"],
+      ["15150350031", "Office Products"],
+      ["15150407031", "Pet Supplies"],
+      ["11601212031", "Sports"],
+      ["11497802031", "Toys & Games"],
+      ["11601383031", "Video Games"]
+    ],
+    "BR": [
+      ["18991079011", "Alimentos e Bebidas"],
+      ["18914209011", "Automotivo"],
+      ["17242603011", "Bebês"],
+      ["16194414011", "Beleza"],
+      ["16194299011", "Brinquedos e Jogos"],
+      ["16191000011", "Casa"],
+      ["16339926011", "Computadores e Informática"],
+      ["16957125011", "Cozinha"],
+      ["7791856011", "DVD e Blu-Ray"],
+      ["16209062011", "Eletrônicos"],
+      ["16957182011", "Ferramentas e Materiais de Construção"],
+      ["7791985011", "Games"],
+      ["6740748011", "Livros"],
+      ["5308307011", "Loja Kindle"],
+      ["18991136011", "Pet Shop"],
+      ["17365811011", "Roupas, Calçados e Joias"],
+      ["16215417011", "Saúde e Cuidados Pessoais"]
+    ],
+    "SA": [
+      ["12463390031", "أدوات وتحسينات المنزل"],
+      ["12463219031", "أزياء Amazon"],
+      ["12463675031", "ألعاب الفيديو"],
+      ["12463618031", "الألعاب والدمى"],
+      ["12463162031", "الإلكترونيات"],
+      ["16636903031", "البقالة والطعام الفاخر"],
+      ["12462991031", "الجمال والعناية الشخصية"],
+      ["16636789031", "المنزل والحديقة"],
+      ["12462877031", "قطع وإكسسوارات السيارات"],
+      ["12463048031", "كتب"],
+      ["16637245031", "منتجات المكتب"],
+      ["12463333031", "منتجات المنزل"]
+    ]
+  }
+}

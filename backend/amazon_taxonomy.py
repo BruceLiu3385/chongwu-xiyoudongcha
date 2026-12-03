@@ -10,7 +10,7 @@ from urllib.request import urlopen
 from uuid import uuid4
 from xml.etree import ElementTree
 
-from .amazon_category_snapshot import SNAPSHOT_URL, snapshot_edges
+from .amazon_category_snapshot import SNAPSHOT_MARKETS, snapshot_edges, snapshot_url
 from .config import ROOT, local_values, workbench_state_dir
 
 
@@ -19,7 +19,6 @@ MAX_SNAPSHOT_BYTES = 24 * 1024 * 1024
 NODE_ID = re.compile(r"[0-9]{1,32}\Z")
 REPORT_URL = "https://developer-docs.amazon/sp-api/docs/report-type-values-browse-tree"
 US_HOME_SOURCE = "https://www.amazon.com/Best-Sellers-Home-Kitchen/zgbs/home-garden"
-US_STOREFRONT_SOURCE = "https://sellermagnet-api.com/amazon-categories/us"
 MARKET_DOMAINS = {
     "US": "com", "CA": "ca", "MX": "com.mx", "BR": "com.br", "UK": "co.uk",
     "DE": "de", "ES": "es", "IT": "it", "FR": "fr", "JP": "co.jp",
@@ -121,8 +120,7 @@ class AmazonTaxonomy:
 
     def __init__(self, cache_dir=None):
         self._cache_dir = Path(cache_dir) if cache_dir is not None else ROOT / ".local" / "amazon-taxonomy"
-        self._seed = json.loads((ROOT / "data" / "amazon_categories.json").read_text(encoding="utf-8"))
-        self._us_verified = _verified_us_edges()
+        self._seed = _load_seed()
         self._trees = {}
         self._lock = threading.RLock()
 
@@ -134,34 +132,36 @@ class AmazonTaxonomy:
     def _file(self, country):
         return self._cache_dir / f"{country}.json"
 
+    def _storefront(self, country, roots, verified):
+        snapshot = self._cache_dir / f"{country}.storefront.json"
+        if country not in SNAPSHOT_MARKETS or not snapshot.is_file():
+            return {}
+        try:
+            with snapshot.open("rb") as report:
+                return _storefront_edges(report.read(MAX_SNAPSHOT_BYTES + 1), country, roots, verified)
+        except (OSError, ValueError) as error:
+            logging.getLogger(__name__).warning("Could not load %s storefront categories: %s", country, error)
+            return {}
+
     def _base_tree(self, country):
         roots = set()
         nodes = {}
         edges = set()
-        edge_names = {}
         market_roots = self._seed["markets"].get(country, [])
         for node_id, name in market_roots:
             nodes[node_id] = {"name": name, "hasChildren": None}
             roots.add(node_id)
-        storefront = {}
-        if country == "US":
-            snapshot = self._cache_dir / "US.storefront.json"
-            if snapshot.is_file():
-                try:
-                    with snapshot.open("rb") as report:
-                        storefront = _storefront_edges(report.read(MAX_SNAPSHOT_BYTES + 1), market_roots,
-                                                       self._us_verified)
-                except (OSError, ValueError) as error:
-                    logging.getLogger(__name__).warning("Could not load US storefront categories: %s", error)
-            edge_names = {parent: dict(children) for parent, children in storefront.items()}
-            for parent, children in self._us_verified.items():
-                edge_names.setdefault(parent, {}).update(children)
-            for parent, children in edge_names.items():
-                for node_id, name in children.items():
-                    nodes.setdefault(node_id, {"name": name, "hasChildren": None})
-                    edges.add((parent, node_id))
+        verified = _verified_edges(country)
+        storefront = self._storefront(country, market_roots, verified)
+        edge_names = {parent: dict(children) for parent, children in storefront.items()}
+        for parent, children in verified.items():
+            edge_names.setdefault(parent, {}).update(children)
+        for parent, children in edge_names.items():
+            for node_id, name in children.items():
+                nodes.setdefault(node_id, {"name": name, "hasChildren": None})
+                edges.add((parent, node_id))
         return {"nodes": nodes, "edges": edges, "roots": roots, "edge_names": edge_names,
-                "storefront_parents": storefront.keys()}
+                "storefront_parents": storefront.keys(), "verified_parents": verified.keys()}
 
     @classmethod
     def _combine(cls, base, report):
@@ -240,18 +240,18 @@ class AmazonTaxonomy:
             parent_has_children = True if parent and ids else tree["nodes"].get(parent, {}).get("hasChildren")
             notice = None
             if parent in (None, "") and tree["partial"]:
-                notice = ("已加载美国站公开多级类目。缺失分支可在「类目进度」导入官方类目报告补齐。"
+                notice = ("已加载本站点的公开多级类目。可在「类目进度」导入官方类目报告补充其他分支。"
                           if tree["storefront_parents"] else
                           "部分下级类目可在「类目进度」导入官方 Browse Tree Report XML 补齐。")
             elif parent and not ids and parent_has_children is not False:
                 notice = "可在「类目进度」导入包含此分支的官方 Browse Tree Report XML。"
-            source = self._seed["source"]
+            source = self._seed.get("sources", {}).get(country, self._seed["source"])
             if tree["report"] is not None:
                 source = REPORT_URL
             elif parent in tree["storefront_parents"] or (not parent and tree["storefront_parents"]):
-                source = US_STOREFRONT_SOURCE
-            elif country == "US" and parent in self._us_verified:
-                source = US_HOME_SOURCE if parent in {"1055398", "284507"} else _node_url(country, parent)
+                source = f"https://sellermagnet-api.com/amazon-categories/{country.lower()}"
+            elif parent in tree["verified_parents"]:
+                source = US_HOME_SOURCE if country == "US" and parent in {"1055398", "284507"} else _node_url(country, parent)
             return {
                 "nodes": [self._public_node(country, tree, node_id, parent)
                           for node_id in sorted(ids, key=lambda item: self._name(tree, item, parent).casefold())],
@@ -315,29 +315,43 @@ class AmazonTaxonomy:
                     "unlinked": len(nodes) - imported_reachable, "source": REPORT_URL}
 
 
-def _verified_us_edges():
+def _load_seed():
+    seed = json.loads((ROOT / "data" / "amazon_categories.json").read_text(encoding="utf-8"))
+    extension = ROOT / "data" / "amazon_extended_roots.json"
+    if extension.is_file():
+        extra = json.loads(extension.read_text(encoding="utf-8"))
+        seed["sources"] = {country: links[0] for country, links in extra.get("sources", {}).items() if links}
+        for country, entries in extra["markets"].items():
+            roots = dict(entries)
+            roots.update(seed["markets"].get(country, []))
+            seed["markets"][country] = list(roots.items())
+    return seed
+
+
+def _verified_edges(country):
     edges = {}
-    for file in sorted((ROOT / "data").glob("amazon_us_*_verified.json")):
+    for file in sorted((ROOT / "data").glob(f"amazon_{country.lower()}_*_verified.json")):
         for parent, children in json.loads(file.read_text(encoding="utf-8-sig")).items():
             edges.setdefault(parent, {}).update(children)
     return edges
 
 
-def _storefront_edges(raw, roots, verified):
+def _storefront_edges(raw, country, roots, verified):
     if len(raw) > MAX_SNAPSHOT_BYTES:
-        raise ValueError("US storefront snapshot exceeds the maximum size.")
-    children = snapshot_edges(json.loads(raw), roots, verified_edges=verified)
+        raise ValueError("Storefront snapshot exceeds the maximum size.")
+    children = snapshot_edges(json.loads(raw), roots, country=country, verified_edges=verified)
     if not children:
-        raise ValueError("US storefront snapshot has no matched category branches.")
+        raise ValueError(f"{country} storefront snapshot has no matched category branches.")
     return children
 
 
-def install_us_storefront(raw, cache_dir):
-    with (ROOT / "data" / "amazon_categories.json").open(encoding="utf-8") as source:
-        roots = json.load(source)["markets"]["US"]
-    children = _storefront_edges(raw, roots, _verified_us_edges())
+def install_storefront(raw, cache_dir, country="US"):
+    if country not in SNAPSHOT_MARKETS:
+        raise ValueError("No public snapshot is configured for this marketplace.")
+    roots = _load_seed()["markets"].get(country, [])
+    children = _storefront_edges(raw, country, roots, _verified_edges(country))
     cache_dir.mkdir(parents=True, exist_ok=True)
-    target = cache_dir / "US.storefront.json"
+    target = cache_dir / f"{country}.storefront.json"
     temporary = target.with_name(f"{target.name}.{uuid4().hex}.tmp")
     try:
         temporary.write_bytes(raw)
@@ -348,8 +362,9 @@ def install_us_storefront(raw, cache_dir):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Install the cached public US storefront category directory.")
-    parser.add_argument("--file", type=Path, help="Use a downloaded SellerMagnet US.json file.")
+    parser = argparse.ArgumentParser(description="Install a public Amazon storefront category snapshot.")
+    parser.add_argument("--country", choices=sorted(SNAPSHOT_MARKETS), default="US", help="Amazon marketplace (default: US).")
+    parser.add_argument("--file", type=Path, help="Use a downloaded SellerMagnet JSON file for this marketplace.")
     args = parser.parse_args()
     cache_dir = workbench_state_dir(local_values()) / "amazon-taxonomy"
     try:
@@ -357,12 +372,12 @@ def main():
             with args.file.open("rb") as source:
                 raw = source.read(MAX_SNAPSHOT_BYTES + 1)
         else:
-            with urlopen(SNAPSHOT_URL, timeout=30) as source:
+            with urlopen(snapshot_url(args.country), timeout=30) as source:
                 raw = source.read(MAX_SNAPSHOT_BYTES + 1)
-        count = install_us_storefront(raw, cache_dir)
+        count = install_storefront(raw, cache_dir, args.country)
     except (OSError, ValueError) as error:
-        parser.exit(1, f"Could not install US storefront categories: {error}\n")
-    print(f"Installed {count:,} category links in {cache_dir}. Restart the workbench to reload.")
+        parser.exit(1, f"Could not install {args.country} storefront categories: {error}\n")
+    print(f"Installed {count:,} {args.country} category links in {cache_dir}. Restart the workbench to reload.")
 
 
 if __name__ == "__main__":
