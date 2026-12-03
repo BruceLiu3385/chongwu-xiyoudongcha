@@ -21,10 +21,11 @@
   let batchId = "";
   let scopeVersion = 0;
   let page = [];
+  let filteredScope = null;
   let refreshRows = () => {};
   let visible = false;
   let job = null;
-  let submitting = false;
+  let submission = null;
   let stopping = null;
   let stopTarget = null;
   let polling = false;
@@ -64,6 +65,9 @@
   const active = value => ["active", "queued", "running"].includes(value?.status);
   const options = () => ({ scores: byId("saved-traffic-scores").checked,
     keywordCounts: byId("saved-traffic-keywords").checked, productInfo: byId("saved-traffic-product").checked });
+  const creditsPerItem = ({ scores, keywordCounts, productInfo }) =>
+    (scores ? 2 : 0) + (keywordCounts ? 5 : 0) + (productInfo ? 2 : 0);
+  const busy = () => Boolean(submission || active(job) || sellerLookupBusy);
 
   async function request(path, body) {
     const response = await fetch(path, { cache: "no-store", ...(body === undefined ? {} : {
@@ -105,7 +109,9 @@
       const credits = job.credits != null ? `实际消耗 ${number(job.credits)} Credits` : job.knownCredits != null
         ? `已确认 ${number(job.knownCredits)} Credits，计费待核对` : "计费待核对";
       const progress = job.cached ? "已复用此前补查结果" : `${status} · 已处理 ${number(job.processed ?? 0)} / ${number(job.total)}`;
-      label("saved-traffic-progress", `${progress} · ${credits}`);
+      const counts = [Number.isFinite(job.matchedCount) ? `筛选命中 ${number(job.matchedCount)} 个` : "",
+        Number.isFinite(job.skippedCount) ? `已跳过 ${number(job.skippedCount)} 个` : ""].filter(Boolean);
+      label("saved-traffic-progress", [...counts, progress, credits].join(" · "));
       const current = active(job) && job.current;
       const field = { scores: "流量得分", keywordCounts: "关键词数", productInfo: "商品资料" }[current?.field];
       const currentText = current?.asin ? [current.country, current.asin, field, current.position?.toUpperCase()]
@@ -118,32 +124,50 @@
   }
 
   function renderControls() {
-    const { scores, keywordCounts, productInfo } = options();
-    const busy = submitting || active(job) || sellerLookupBusy;
+    const perItem = creditsPerItem(options());
+    const locked = busy();
     const onPage = page.filter(item => selected.has(itemKey(item))).length;
     const checkAll = byId("saved-traffic-select-page");
     checkAll.checked = page.length > 0 && onPage === page.length;
     checkAll.indeterminate = onPage > 0 && onPage < page.length;
-    checkAll.disabled = !page.length || busy;
+    checkAll.disabled = !page.length || locked;
     for (const checkbox of byId("saved-result-rows").querySelectorAll("[data-traffic-key]")) {
       checkbox.checked = selected.has(checkbox.dataset.trafficKey);
-      checkbox.disabled = busy;
+      checkbox.disabled = locked;
     }
     const selection = selected.size ? `已勾选 ${number(selected.size)} 个商品${onPage < selected.size ? ` · 本页 ${number(onPage)} 个` : ""}` : "勾选要查询的入选商品。";
     label("saved-traffic-selected", selection);
-    const estimate = selected.size * ((scores ? 2 : 0) + (keywordCounts ? 5 : 0) + (productInfo ? 2 : 0));
+    const estimate = selected.size * perItem;
     const overLimit = selected.size > itemLimit;
     const estimateText = overLimit ? `每次最多补查 ${itemLimit} 个商品，请减少勾选数量。`
       : estimate ? `按当前勾选预计最多 ${number(estimate)} Credits。已取得的数据会复用。` : "";
     label("saved-traffic-estimate", estimateText).hidden = !estimateText;
-    byId("saved-traffic-clear").disabled = !selected.size || busy;
-    byId("saved-traffic-scores").disabled = busy;
-    byId("saved-traffic-keywords").disabled = busy;
-    byId("saved-traffic-product").disabled = busy;
-    const start = label("saved-traffic-start", submitting ? "正在提交…" : "补查勾选商品");
-    start.disabled = busy || !selected.size || overLimit || (!scores && !keywordCounts && !productInfo);
+    byId("saved-traffic-clear").disabled = !selected.size || locked;
+    byId("saved-traffic-scores").disabled = locked;
+    byId("saved-traffic-keywords").disabled = locked;
+    byId("saved-traffic-product").disabled = locked;
+    const submittingChecked = submission?.scope === scopeVersion && !submission.filtered;
+    const start = label("saved-traffic-start", submittingChecked ? "正在提交…" : "补查勾选商品");
+    start.disabled = locked || !selected.size || overLimit || !perItem;
+    renderFilteredStart(perItem, locked);
     renderJob();
-    renderSellerLookup(busy);
+    renderSellerLookup(locked);
+  }
+
+  function renderFilteredStart(perItem = creditsPerItem(options()), locked = busy()) {
+    const submittingFiltered = submission?.scope === scopeVersion && submission.filtered;
+    const start = label("saved-traffic-start-filtered", submittingFiltered ? "正在提交…" : "筛选结果进行补查");
+    const total = filteredScope?.total || 0;
+    start.disabled = locked || !total || !perItem;
+    const estimate = perItem ? `，预计最多 ${number(total * perItem)} Credits` : "";
+    label("saved-traffic-filtered-note", total
+      ? `筛选命中 ${number(total)} 个商品，补查覆盖所有分页${estimate}。已取得的数据会复用。`
+      : "先完成筛选，再补查全部命中商品。");
+  }
+
+  function setFilteredScope(value) {
+    filteredScope = value?.criteria.batchId === batchId ? value : null;
+    renderFilteredStart();
   }
 
   function renderSellerLookup(busy) {
@@ -252,7 +276,7 @@
   function setRows(rows, latest, lookupConfigured) {
     page = rows.map(identity).filter(Boolean);
     sellerLookupConfigured = lookupConfigured === true;
-    if (!submitting && latest && (!latest.batchId || latest.batchId === batchId) &&
+    if (submission?.scope !== scopeVersion && latest && (!latest.batchId || latest.batchId === batchId) &&
         (!job || (!active(job) && latest.id !== job.id && (job.id !== null || active(latest))))) {
       job = latest;
       stopping = null;
@@ -293,26 +317,26 @@
     }
   }
 
-  async function startJob() {
-    if (byId("saved-traffic-start").disabled || !visible || !batchId) return;
-    const scope = scopeVersion;
-    submitting = true;
+  async function startJob(filtered = false) {
+    const control = byId(filtered ? "saved-traffic-start-filtered" : "saved-traffic-start");
+    if (control.disabled || busy() || !visible || !batchId || (filtered && !filteredScope)) return;
+    const action = { scope: scopeVersion, filtered };
+    const criteria = filtered ? filteredScope.criteria : { batchId, items: [...selected.values()] };
+    submission = action;
     localError = "";
     renderControls();
     try {
-      const latest = await request(endpoint, { batchId, items: [...selected.values()], options: options() });
-      if (scope !== scopeVersion) return;
+      const latest = await request(endpoint, { ...criteria, options: options() });
+      if (action.scope !== scopeVersion) return;
       job = latest;
-      selected.clear();
+      if (!filtered) selected.clear();
       if (!active(job) && visible) void refreshRows();
     } catch (error) {
-      if (scope === scopeVersion) localError = error.message;
+      if (action.scope === scopeVersion) localError = error.message;
     } finally {
-      if (scope === scopeVersion) {
-        submitting = false;
-        renderControls();
-        watchJob();
-      }
+      submission = null;
+      renderControls();
+      watchJob();
     }
   }
 
@@ -385,8 +409,8 @@
     scopeVersion += 1;
     selected.clear();
     page = [];
+    filteredScope = null;
     job = null;
-    submitting = false;
     stopping = null;
     stopTarget = null;
     polling = false;
@@ -419,6 +443,7 @@
   byId("saved-traffic-keywords").addEventListener("change", renderControls);
   byId("saved-traffic-product").addEventListener("change", renderControls);
   byId("saved-traffic-start").addEventListener("click", () => void startJob());
+  byId("saved-traffic-start-filtered").addEventListener("click", () => void startJob(true));
   byId("saved-seller-lookup-start").addEventListener("click", () => void lookupSellers());
   const stopDialog = byId("saved-traffic-stop-dialog");
   byId("saved-traffic-stop").addEventListener("click", () => {
@@ -440,5 +465,6 @@
     (origin.isConnected ? origin : replacement || byId("saved-result-search")).focus({ preventScroll: true });
   });
 
-  window.savedTraffic = { checkboxCell, detailCell, setRows, setBatch, setVisible, setRefresh: callback => { refreshRows = callback; } };
+  window.savedTraffic = { checkboxCell, detailCell, setRows, setBatch, setFilteredScope, setVisible,
+    setRefresh: callback => { refreshRows = callback; } };
 })();

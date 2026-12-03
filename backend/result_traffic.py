@@ -4,8 +4,8 @@ from contextlib import nullcontext
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from .batches import transaction
-from .discovery import MARKETPLACES
+from .batches import selection_matches, transaction
+from .discovery import ASIN_PRODUCT_INFO_LIMIT, MARKETPLACES
 from .enrichment import EnrichmentConflict, EnrichmentUnavailable
 from .enrichment_recovery import rate_wait, remaining_wait
 from .product_details import FIELDS as PRODUCT_FIELDS, product_fields, product_info, read_product_info, seller_evidence
@@ -33,13 +33,16 @@ def ensure_result_traffic_table(cursor):
     """)
 
 
-def request_items(items, options):
+def request_items(items):
     if not isinstance(items, list) or not 1 <= len(items) <= MAX_ITEMS:
         raise ValueError(f"请勾选 1 至 {MAX_ITEMS} 个结果集商品。")
+    return dict.fromkeys(item_pair(item) for item in items)
+
+
+def validate_options(options):
     if (not isinstance(options, dict) or options.keys() - set(FIELDS)
             or any(type(value) is not bool for value in options.values()) or not any(options.values())):
         raise ValueError("请勾选要补查的项目。")
-    return dict.fromkeys(item_pair(item) for item in items)
 
 
 def item_pair(item):
@@ -96,8 +99,9 @@ class ResultTraffic:
     def __init__(self, database):
         self.database = database
 
-    def create(self, batch_id, items, options, *, rest_available, mcp_available, ready=True):
-        pairs = request_items(items, options)
+    def create(self, batch_id, items, options, *, rest_available, mcp_available, ready=True, filtered=None):
+        validate_options(options)
+        pairs = request_items(items) if filtered is None else None
         run_id = uuid4().hex
         now = datetime.now(timezone.utc).isoformat()
         with transaction(self.database) as cursor:
@@ -106,20 +110,15 @@ class ResultTraffic:
             """, (KIND,))
             if cursor.fetchone():
                 raise EnrichmentConflict("结果集已有补查正在进行，请等待完成。")
-            placeholders = ",".join(["(%s,%s)"] * len(pairs))
-            params = [batch_id, *(value for pair in pairs for value in pair)]
-            cursor.execute(f"""
-                SELECT s.country, s.asin, s.snapshot_json, t.details_json
-                FROM workbench_batch_selections s
-                LEFT JOIN workbench_result_traffic t ON t.country = s.country AND t.asin = s.asin
-                WHERE s.batch_id = %s AND (s.country, s.asin) IN ({placeholders})
-            """, params)
-            rows = {(row["country"], row["asin"]): row for row in cursor.fetchall()}
-            if len(rows) != len(pairs):
-                raise LookupError("请选择当前批次结果集中的商品。")
+            if filtered is None:
+                rows = self._selected_rows(cursor, batch_id, pairs)
+            else:
+                query, duplicates, filters = filtered
+                rows = (record for record, _ in selection_matches(cursor, query, batch_id, duplicates, filters))
             planned = []
-            for pair in pairs:
-                row = rows[pair]
+            matched = 0
+            for row in rows:
+                matched += 1
                 details = json.loads(row["details_json"] or "{}")
                 score = details.get("scores") or {}
                 scores = options.get("scores") and not (_settled(score) or score.get("status") == "partial")
@@ -143,8 +142,11 @@ class ResultTraffic:
                     job["snapshot"] = {key: snapshot[key] for key in fields if key in snapshot}
                     job["snapshot"]["requestedAt"] = now
                 planned.append(job)
+            summary = {}
+            if filtered is not None:
+                summary = {"scope": "filtered", "matchedCount": matched, "skippedCount": matched - len(planned)}
             if not planned:
-                return None
+                return None, summary
             if not ready:
                 raise EnrichmentConflict("任务队列已满，请等待已有任务完成。")
             if any(job["scores"] for job in planned) and not rest_available:
@@ -160,9 +162,25 @@ class ResultTraffic:
             cursor.execute("""
                 INSERT INTO workbench_runs (id, kind, title, status, items, completed, credits, request_json)
                 VALUES (%s, %s, %s, 'queued', %s, 0, 0, %s)
-            """, (run_id, KIND, title, len(planned), json_value({"batchId": batch_id, "items": planned, "options": options})))
+            """, (run_id, KIND, title, len(planned),
+                  json_value({"batchId": batch_id, "items": planned, "options": options, **summary})))
             cursor.execute("INSERT INTO workbench_enrichment_state (run_id) VALUES (%s)", (run_id,))
-        return run_id
+        return run_id, summary
+
+    @staticmethod
+    def _selected_rows(cursor, batch_id, pairs):
+        placeholders = ",".join(["(%s,%s)"] * len(pairs))
+        params = [batch_id, *(value for pair in pairs for value in pair)]
+        cursor.execute(f"""
+            SELECT s.country, s.asin, s.snapshot_json, t.details_json
+            FROM workbench_batch_selections s
+            LEFT JOIN workbench_result_traffic t ON t.country = s.country AND t.asin = s.asin
+            WHERE s.batch_id = %s AND (s.country, s.asin) IN ({placeholders})
+        """, params)
+        rows = {(row["country"], row["asin"]): row for row in cursor.fetchall()}
+        if len(rows) != len(pairs):
+            raise LookupError("请选择当前批次结果集中的商品。")
+        return (rows[pair] for pair in pairs)
 
     def save_seller(self, batch_id, payload):
         country, asin = item_pair(payload)
@@ -316,6 +334,13 @@ class ResultTraffic:
         for item in items:
             if item.get("productInfo"):
                 product_groups.setdefault(item["country"], []).append(item)
+        # Rebuild the same bounded groups from the persisted job on every resume.
+        product_group_by_item = {}
+        for group in product_groups.values():
+            for start in range(0, len(group), ASIN_PRODUCT_INFO_LIMIT):
+                chunk = group[start:start + ASIN_PRODUCT_INFO_LIMIT]
+                for member in chunk:
+                    product_group_by_item[member["country"], member["asin"]] = chunk
         product_results = {}
         self.database.update_run(run_id, status="running")
         for item in items[processed:]:
@@ -331,17 +356,19 @@ class ResultTraffic:
                 if position:
                     current["position"] = position
                 if field == "productInfo":
-                    current["asins"] = [member["asin"] for member in product_groups[country]]
+                    group = product_group_by_item[country, asin]
+                    group_key = country, group[0]["asin"]
+                    current["asins"] = [member["asin"] for member in group]
                 self.database.update_run(run_id, response_json={"current": current, "counts": counts})
                 if position:
                     data = _read_keyword(mcp, journal, stop_event, asin, country, position)
                 elif field == "productInfo":
-                    if country not in product_results:
+                    if group_key not in product_results:
                         asins = current["asins"]
                         result = _read_mcp(mcp, journal, stop_event, "mcp:get_asin_info", {"asins": asins, "country": country},
                                            lambda: read_product_info(mcp, country, asins))
-                        product_results[country] = self._save_product_group(product_groups[country], result)
-                    data = product_results[country][asin]
+                        product_results[group_key] = self._save_product_group(group, result)
+                    data = product_results[group_key][asin]
                 else:
                     data, _ = read_scores(api, asin, country, item["snapshot"])
                 if field != "productInfo":

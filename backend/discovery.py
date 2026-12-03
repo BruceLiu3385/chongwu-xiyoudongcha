@@ -24,6 +24,7 @@ PROTOCOL_VERSION = "2025-06-18"
 SUPPORTED_VERSIONS = {"2025-03-26", PROTOCOL_VERSION, "2025-11-25"}
 CATEGORY_PAGE_SIZE = 5
 PRODUCT_PAGE_SIZE = 100
+ASIN_PRODUCT_INFO_LIMIT = 100
 MAX_PRODUCTS = 10000
 CATEGORY_CACHE_SECONDS = 600
 ACCOUNT_QUOTA_READ_TIMEOUT = 10
@@ -302,9 +303,9 @@ class XiyouDiscovery:
 
     def asin_product_info(self, country, asins):
         validate_country(country)
-        if (not isinstance(asins, list) or not 1 <= len(asins) <= 100
+        if (not isinstance(asins, list) or not 1 <= len(asins) <= ASIN_PRODUCT_INFO_LIMIT
                 or any(not isinstance(asin, str) or ASIN.fullmatch(asin) is None for asin in asins)):
-            raise ValueError("请提供 1 至 100 个有效 ASIN。")
+            raise ValueError(f"请提供 1 至 {ASIN_PRODUCT_INFO_LIMIT} 个有效 ASIN。")
         return self._tool("get_asin_info", {"country": country, "asins": asins},
                           "查询结果集中的商品品牌、上架日期和配送方式。")
 

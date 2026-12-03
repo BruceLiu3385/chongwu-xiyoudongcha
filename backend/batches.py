@@ -286,6 +286,21 @@ def selection_products(cursor, records, batch_id):
     return products
 
 
+def selection_matches(cursor, query, batch_id, duplicates, filters):
+    chunk_size = 500
+    before_id = None
+    while True:
+        scope, arguments = selection_scope(query, batch_id, duplicates, before_id)
+        cursor.execute(SELECTION_COLUMNS + scope + " ORDER BY s.id DESC LIMIT %s", (*arguments, chunk_size))
+        records = cursor.fetchall()
+        for record, product in zip(records, selection_products(cursor, records, batch_id)):
+            if matches_selection(product, filters):
+                yield record, product
+        if len(records) < chunk_size:
+            return
+        before_id = records[-1]["id"]
+
+
 class BatchStore:
     def __init__(self, database):
         self.database = database
@@ -595,19 +610,9 @@ class BatchStore:
         return {"rows": rows, "total": total, "page": page, "pageSize": page_size}
 
     def export_selections(self, query, batch_id, duplicates=False, *, filters=()):
-        chunk_size = 500
         with self.database.session() as cursor:
             # Every chunk and its source batches must see the same result set.
             cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
             cursor.execute("START TRANSACTION READ ONLY")
-            before_id = None
-            while True:
-                scope, arguments = selection_scope(query, batch_id, duplicates, before_id)
-                cursor.execute(SELECTION_COLUMNS + scope + " ORDER BY s.id DESC LIMIT %s", (*arguments, chunk_size))
-                records = cursor.fetchall()
-                for row in selection_products(cursor, records, batch_id):
-                    if matches_selection(row, filters):
-                        yield row
-                if len(records) < chunk_size:
-                    return
-                before_id = records[-1]["id"]
+            for _, product in selection_matches(cursor, query, batch_id, duplicates, filters):
+                yield product

@@ -558,6 +558,8 @@ a.batch-list-name:hover { color: var(--brand-deep); text-decoration: underline; 
 .saved-traffic-heading, .saved-traffic-job { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
 .saved-traffic-heading h3 { margin: 0; font-size: 13px; font-weight: 690; }
 .saved-traffic-heading .button-group, .saved-traffic-options { display: flex; align-items: center; flex-wrap: wrap; }
+.saved-traffic-actions { display: grid; justify-items: end; gap: 5px; margin-inline-start: auto; }
+.saved-traffic-actions .button-group { justify-content: flex-end; }
 .saved-traffic-options { gap: 3px 16px; }
 .saved-traffic-options .checkbox-field { align-items: center; padding: 1px 0; cursor: pointer; }
 .saved-traffic-options input { margin: 0; }

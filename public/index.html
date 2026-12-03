@@ -445,9 +445,12 @@
                 <h3 id="saved-traffic-heading">补查入选商品</h3>
                 <p id="saved-traffic-selected" class="field-note" role="status">勾选要查询的入选商品。</p>
               </div>
-              <div class="button-group">
-                <button id="saved-traffic-clear" type="button" class="button button-small" disabled>清除勾选</button>
-                <button id="saved-traffic-start" type="button" class="button button-primary button-small" disabled>补查勾选商品</button>
+              <div class="saved-traffic-actions">
+                <div class="button-group">
+                  <button id="saved-traffic-clear" type="button" class="button button-small" disabled>清除勾选</button>
+                  <button id="saved-traffic-start" type="button" class="button button-primary button-small" disabled>补查勾选商品</button>
+                </div>
+                <button id="saved-traffic-start-filtered" type="button" class="button button-small" aria-describedby="saved-traffic-filtered-note" disabled>筛选结果进行补查</button>
               </div>
             </div>
             <div class="saved-traffic-options" role="group" aria-label="结果集补查项目">
@@ -457,6 +460,7 @@
             </div>
             <p class="field-note">每个 ASIN 的预计消耗为商品资料最多 2 Credits，分来源得分通常 2 Credits，关键词数最多 5 Credits。卖家信息可在商品详情录入。</p>
             <p id="saved-traffic-estimate" class="field-note saved-traffic-estimate" hidden></p>
+            <p id="saved-traffic-filtered-note" class="field-note">先完成筛选，再补查全部命中商品。</p>
             <div id="saved-traffic-job" class="saved-traffic-job" hidden>
               <div>
                 <p id="saved-traffic-progress" class="field-note" role="status"></p>

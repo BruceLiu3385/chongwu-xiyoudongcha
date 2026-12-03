@@ -1608,7 +1608,8 @@
     const { resultsBatch, resultsApplying, resultsTotal, appliedResultFilters, loadedResultFilters } = state;
     const loading = byId("saved-result-rows").getAttribute("aria-busy") === "true";
     const dirty = invalid || params.toString() !== appliedResultFilters;
-    const filtered = hasSavedResultConditions(new URLSearchParams(appliedResultFilters));
+    const applied = new URLSearchParams(appliedResultFilters);
+    const filtered = hasSavedResultConditions(applied);
     const apply = byId("apply-saved-results");
     apply.disabled = !resultsBatch || invalid || loading;
     apply.textContent = resultsApplying ? "正在筛选…" : "筛选";
@@ -1624,9 +1625,20 @@
     byId("saved-results-prev").disabled = loading || state.resultsPage <= 1;
     byId("saved-results-next").disabled = loading || state.resultsPage * state.resultsPageSize >= resultsTotal;
     const exportButton = byId("export-saved-results");
-    exportButton.disabled = !resultsBatch || !resultsTotal || !filtered || dirty || loading ||
-      Boolean(state.resultsExport) || loadedResultFilters !== appliedResultFilters;
+    const ready = Boolean(resultsBatch && resultsTotal > 0 && filtered && !dirty && !loading &&
+      loadedResultFilters === appliedResultFilters);
+    exportButton.disabled = !ready || Boolean(state.resultsExport);
     exportButton.querySelector("span").textContent = state.resultsExport ? "正在导出…" : "筛选结果导出excel(含图)";
+    window.savedTraffic?.setFilteredScope(ready ? {
+      total: resultsTotal,
+      criteria: {
+        batchId: resultsBatch,
+        scope: "filtered",
+        query: applied.get("query") || "",
+        duplicates: applied.has("duplicates"),
+        filters: JSON.parse(applied.get("filters") || "[]"),
+      },
+    } : null);
   }
 
   async function exportSavedResults() {

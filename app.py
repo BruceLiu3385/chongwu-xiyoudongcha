@@ -600,13 +600,15 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
             raise ValueError("请先选择一个选品批次。")
         return batch_id
 
+    def result_filter_values(query, duplicates, raw_filters):
+        if not isinstance(query, str) or type(duplicates) is not bool or len(query.strip()) > 160:
+            raise ValueError("结果集搜索条件无效。")
+        return query.strip(), duplicates, parse_selection_filters(raw_filters)
+
     def selected_result_filters(*, exporting=False):
         batch_id = required_result_batch(request.args.get("batchId"))
-        query = request.args.get("query", "").strip()
-        if len(query) > 160:
-            raise ValueError("结果集搜索条件无效。")
-        duplicates = request.args.get("duplicates") == "1"
-        filters = parse_selection_filters(request.args.get("filters"))
+        query, duplicates, filters = result_filter_values(
+            request.args.get("query", ""), request.args.get("duplicates") == "1", request.args.get("filters"))
         if exporting and not (query or duplicates or filters):
             raise ValueError("请添加条件并筛选后再导出。")
         return query, batch_id, duplicates, filters
@@ -654,8 +656,10 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
         active = run["status"] in {"queued", "running"}
         journal = EnrichmentJournal(database, run_id)
         status = "completed" if run["status"] == "succeeded" else run["status"]
+        payload = run["request"] or {}
+        scope = {key: payload[key] for key in ("scope", "matchedCount", "skippedCount") if key in payload}
         return {**(run["data"] or {}), **journal.progress(),
-                "id": run_id, "batchId": (run["request"] or {}).get("batchId"),
+                **scope, "id": run_id, "batchId": payload.get("batchId"),
                 "status": status, "processed": run["completed"], "total": run["items"],
                 "credits": run["credits"], "error": run["error"], **(enrichment_activity(run_id) if active else {})}
 
@@ -689,14 +693,26 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
     def start_result_traffic():
         body = get_request_json()
         batch_id = required_result_batch(body.get("batchId"))
+        scope = body.get("scope")
+        if scope not in (None, "filtered"):
+            raise ValueError("请选择有效的补查范围。")
+        filtered = None
+        if scope == "filtered":
+            raw_filters = body.get("filters", [])
+            if not isinstance(raw_filters, list) or "items" in body:
+                raise ValueError("筛选结果补查条件无效。")
+            filtered = result_filter_values(body.get("query", ""), body.get("duplicates", False),
+                                            json.dumps(raw_filters, ensure_ascii=False))
+            if not any(filtered):
+                raise ValueError("请添加条件并筛选后再补查。")
         try:
             with job_lock, database.lease():
-                run_id = result_traffic.create(
+                run_id, summary = result_traffic.create(
                     batch_id, body.get("items"), body.get("options"), rest_available=bool(client.api_key),
-                    mcp_available=mcp.configured, ready=len(pending_jobs) < MAX_WAITING_JOBS)
+                    mcp_available=mcp.configured, ready=len(pending_jobs) < MAX_WAITING_JOBS, filtered=filtered)
                 if run_id is None:
                     return jsonify(id=None, batchId=batch_id, status="completed", processed=0, total=0, credits=0,
-                                   knownCredits=0, cached=True)
+                                   knownCredits=0, cached=summary.get("matchedCount", 1) > 0, **summary)
                 run = database.get_run(run_id)
                 submit_result_traffic(run_id)
             return jsonify(result_traffic_job(run)), 202
