@@ -364,12 +364,13 @@ code, pre { font-family: var(--mono); }
 .batch-list-table thead th:first-child { width: 27%; }
 .batch-list-table thead th:nth-child(2) { width: 16%; }
 .batch-list-table thead th:nth-child(6) { width: 106px; }
-.batch-list-table thead th:last-child { width: 132px; }
+.batch-list-table thead th:last-child { width: clamp(132px, calc(100vw - 970px), 182px); }
 .batch-list-table :is(th, td):nth-child(n + 3):nth-child(-n + 6) { text-align: center; }
 .batch-list-table tbody tr > :is(th, td) { padding-block: 14px; white-space: normal; overflow-wrap: anywhere; }
 .batch-list-table tbody th { color: var(--ink); text-align: start; font: inherit; border-top: 0; border-bottom-color: var(--line-light); }
 .batch-list-table tbody tr:last-child > :is(th, td) { border-bottom: 0; }
 .batch-list-table tbody tr > :last-child { text-align: end; }
+.batch-row-actions { flex-wrap: wrap; justify-content: flex-end; }
 .batch-list-value { display: block; color: var(--ink); font-size: 15px; font-weight: 690; }
 .batch-list-value + .field-note { display: block; margin-top: 3px; }
 .batch-list-progress { display: grid; gap: 4px; max-width: 210px; }

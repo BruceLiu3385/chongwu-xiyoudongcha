@@ -27,6 +27,7 @@
   const secondsPerRequest = 60 / 40;
   const state = {
     view: null, batches: [], listRequest: 0, listTimer: null, selectionVersion: 0,
+    renamingBatch: null,
     activeId: null, batch: null, newBatchId: null,
     batchRefreshRequest: 0,
     categoryId: null, runs: [], run: null, refreshedRun: null, refreshTimer: null,
@@ -73,11 +74,11 @@
     target.hidden = !message;
   }
 
-  async function request(path, body) {
+  async function request(path, body, method = "POST") {
     const response = await fetch(path, {
       cache: "no-store",
       ...(body === undefined ? {} : {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+        method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       }),
     });
     let json;
@@ -139,7 +140,10 @@
 
   function renderBatchList() {
     const list = byId("batch-list");
-    const focused = list.contains(document.activeElement) ? document.activeElement.dataset.batchLink : null;
+    const active = document.activeElement;
+    const focusSelector = list.contains(active) && (active.dataset.batchLink
+      ? `[data-batch-link="${CSS.escape(active.dataset.batchLink)}"]`
+      : active.dataset.batchRename ? `[data-batch-rename="${CSS.escape(active.dataset.batchRename)}"]` : null);
     const rows = state.batches.map(batch => {
       const row = element("tr");
       row.setAttribute("role", "row");
@@ -158,7 +162,14 @@
       link.href = batchHref(batch.id);
       link.dataset.batchLink = batch.id;
       link.setAttribute("aria-label", `进入「${batch.name}」工作台`);
-      action.append(link);
+      const rename = button("重命名", "button button-small");
+      rename.dataset.batchRename = batch.id;
+      rename.setAttribute("aria-label", `重命名「${batch.name}」`);
+      rename.setAttribute("aria-haspopup", "dialog");
+      rename.addEventListener("click", () => openRenameBatch(batch));
+      const actions = element("div", "button-group batch-row-actions");
+      actions.append(link, rename);
+      action.append(actions);
       const enriched = batchListCell("已补查", element("strong", "batch-list-value", formatNumber(batch.enrichedCount)));
       if (batch.enrichmentActive) enriched.append(element("small", "field-note", "补查中"));
       row.append(identity, batchListCell("类目进度", batchCategoryProgress(batch)),
@@ -169,7 +180,7 @@
       return row;
     });
     list.replaceChildren(...rows);
-    if (focused) list.querySelector(`[data-batch-link="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+    if (focusSelector) list.querySelector(focusSelector)?.focus({ preventScroll: true });
     byId("batch-list-empty").hidden = rows.length > 0;
     byId("batch-list-empty-title").textContent = "暂无批次";
     byId("batch-list-empty-copy").textContent = "创建批次后，可在对应工作台添加类目并开始筛选。";
@@ -436,6 +447,65 @@
       setNotice("batch-create-error", error.message);
     } finally {
       submit.disabled = false;
+    }
+  }
+
+  function openRenameBatch(batch) {
+    const dialog = byId("batch-rename-dialog");
+    if (dialog.open || byId("submit-batch-rename").disabled) return;
+    state.renamingBatch = { id: batch.id, name: batch.name };
+    const input = byId("batch-rename-name");
+    input.value = batch.name;
+    input.removeAttribute("aria-invalid");
+    setNotice("batch-rename-error", "");
+    dialog.showModal();
+    input.focus();
+    input.select();
+  }
+
+  function setRenameSaving(saving) {
+    for (const id of ["submit-batch-rename", "cancel-batch-rename", "close-batch-rename"]) byId(id).disabled = saving;
+    byId("batch-rename-name").readOnly = saving;
+    byId("submit-batch-rename").textContent = saving ? "正在保存…" : "保存名称";
+  }
+
+  async function renameBatch(event) {
+    event.preventDefault();
+    const original = state.renamingBatch;
+    if (!original || byId("submit-batch-rename").disabled) return;
+    const dialog = byId("batch-rename-dialog");
+    const input = byId("batch-rename-name");
+    const name = input.value.trim();
+    if (!name || name.length > input.maxLength) {
+      setNotice("batch-rename-error", "请填写 1 至 80 个字符的批次名称。");
+      input.setAttribute("aria-invalid", "true");
+      input.focus();
+      return;
+    }
+    if (name === original.name) {
+      dialog.close();
+      return;
+    }
+    input.removeAttribute("aria-invalid");
+    setNotice("batch-rename-error", "");
+    setRenameSaving(true);
+    try {
+      const { batch } = await request(`/api/batches/${encodeURIComponent(original.id)}`, { name }, "PATCH");
+      if (batch?.id !== original.id || typeof batch.name !== "string" || !batch.name.trim()) {
+        throw new Error("服务未返回保存后的批次名称。");
+      }
+      state.batches = state.batches.map(entry => entry.id === batch.id ? { ...entry, name: batch.name } : entry);
+      if (state.batch?.id === batch.id) updateOverview({ ...state.batch, name: batch.name });
+      renderBatchList();
+      renderBatchFilter();
+      if (dialog.open) dialog.close();
+      window.batchScreen?.toast("批次名称已更新");
+      void loadBatches();
+    } catch (error) {
+      setNotice("batch-rename-error", error.message);
+      if (dialog.open) input.focus();
+    } finally {
+      setRenameSaving(false);
     }
   }
 
@@ -1629,6 +1699,8 @@
     const leavingBatch = state.view === "batch" && view !== "batch";
     const changingBatch = state.view === "batch" && view === "batch" && state.activeId !== batchRoute.id;
     state.view = view;
+    const renameDialog = byId("batch-rename-dialog");
+    if (view !== "selection" && renameDialog.open) renameDialog.close();
     window.savedTraffic?.setVisible(view === "results");
     if (leavingBatch) {
       state.selectionVersion += 1;
@@ -1663,6 +1735,27 @@
   byId("close-batch-dialog").addEventListener("click", () => byId("batch-dialog").close());
   byId("close-batch-appearance").addEventListener("click", () => byId("batch-appearance-dialog").close());
   byId("batch-create-form").addEventListener("submit", createBatch);
+  const renameDialog = byId("batch-rename-dialog");
+  for (const id of ["cancel-batch-rename", "close-batch-rename"]) {
+    byId(id).addEventListener("click", () => renameDialog.close());
+  }
+  byId("batch-rename-name").addEventListener("input", event => {
+    event.target.removeAttribute("aria-invalid");
+    setNotice("batch-rename-error", "");
+  });
+  byId("batch-rename-form").addEventListener("submit", renameBatch);
+  renameDialog.addEventListener("cancel", event => {
+    if (byId("submit-batch-rename").disabled) event.preventDefault();
+  });
+  renameDialog.addEventListener("close", () => {
+    if (renameDialog.open) return;
+    const id = state.renamingBatch?.id;
+    state.renamingBatch = null;
+    if (state.view === "selection" && id) {
+      const trigger = byId("batch-list").querySelector(`[data-batch-rename="${CSS.escape(id)}"]`);
+      (trigger || byId("batch-list-title")).focus({ preventScroll: true });
+    }
+  });
   byId("refresh-batches").addEventListener("click", () => void loadBatches());
   byId("batch-run-select").addEventListener("change", () => {
     byId("batch-reload").disabled = !byId("batch-run-select").value;

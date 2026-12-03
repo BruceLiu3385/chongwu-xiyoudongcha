@@ -1822,7 +1822,7 @@ selectionImageDialog.addEventListener("close", () => {
 window.addEventListener("hashchange", () => {
   if (selectionImageDialog.open) selectionImageDialog.close();
 });
-window.batchScreen = { openRun: openBatchRun, reset: resetScreenBatch, setCountry: setScreenCountry,
+window.batchScreen = { openRun: openBatchRun, reset: resetScreenBatch, setCountry: setScreenCountry, toast,
   refreshRun: refreshBatchRun, showProduct, showRunConditions, showPassedProducts, productImage, productFacts,
   downloadCsv: (value, filename) => download(value, filename, "text/csv;charset=utf-8"),
   downloadWorkbook: (value, filename) => download(value, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") };

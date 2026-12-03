@@ -38,7 +38,7 @@ PUBLIC_AUTH_PATHS = frozenset({"/api/auth/session", "/api/auth/setup", "/api/aut
 SELECTION_RUN_KINDS = ("screen", "enrichment", RESULT_TRAFFIC_KIND)
 SELECTOR_ENDPOINTS = frozenset({
     "status", "credits_status", "refresh_credits",
-    "api_batches", "create_batch", "api_batch", "bind_amazon_category", "api_category_filters",
+    "api_batches", "create_batch", "api_batch", "rename_batch", "bind_amazon_category", "api_category_filters",
     "amazon_categories", "amazon_coverage", "browse_categories", "api_batch_hits",
     "api_batch_hit_runs", "start_screen", "start_screen_resume", "api_runs", "api_run",
     "start_enrichment", "api_category_enrichment", "api_enrichment_field", "cancel_enrichment",
@@ -471,6 +471,18 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
     def api_batch(batch_id):
         details = batches.get_batch(batch_id) if is_id(batch_id) else None
         return jsonify(details) if details else (jsonify(error="没有找到该选品批次。"), 404)
+
+    @app.patch("/api/batches/<batch_id>")
+    def rename_batch(batch_id):
+        if not is_id(batch_id):
+            return jsonify(error="没有找到该选品批次。"), 404
+        payload = get_request_json()
+        if payload.keys() - {"name"}:
+            raise ValueError("请只提交批次名称。")
+        try:
+            return jsonify(batch=batches.rename_batch(batch_id, payload.get("name")))
+        except LookupError as error:
+            return jsonify(error=str(error)), 404
 
     @app.post("/api/batches/<batch_id>/amazon-category")
     def bind_amazon_category(batch_id):

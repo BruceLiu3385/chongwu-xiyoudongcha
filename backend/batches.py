@@ -164,6 +164,13 @@ def batch_fields(row):
     return {key: row[key] for key in ("id", "name", "country")}
 
 
+def batch_name(value):
+    name = value.strip() if isinstance(value, str) else ""
+    if not 1 <= len(name) <= 80:
+        raise ValueError("请填写 1 至 80 个字符的批次名称。")
+    return name
+
+
 def active_category_enrichment(cursor, batch_id, node_id):
     cursor.execute("""
         SELECT 1 FROM workbench_category_enrichments e JOIN workbench_runs r ON r.id = e.run_id
@@ -296,11 +303,9 @@ class BatchStore:
             return public_batches(cursor, cursor.fetchall())
 
     def create_batch(self, payload, *, amazon_category=None, amazon_categories=None):
-        name = payload.get("name")
+        name = batch_name(payload.get("name"))
         country = payload.get("country")
         notes = payload.get("notes", "")
-        if not isinstance(name, str) or not 1 <= len(name.strip()) <= 80:
-            raise ValueError("请填写 1 至 80 个字符的批次名称。")
         if not isinstance(country, str) or country.strip().upper() not in COUNTRIES:
             raise ValueError("请选择西柚支持的亚马逊站点。")
         if not isinstance(notes, str) or len(notes.strip()) > 1000:
@@ -312,11 +317,18 @@ class BatchStore:
         )
         with transaction(self.database) as cursor:
             cursor.execute("INSERT INTO workbench_batches (id, name, country, notes) VALUES (%s, %s, %s, %s)",
-                           (batch_id, name.strip(), country, notes.strip()))
+                           (batch_id, name, country, notes.strip()))
             for category in categories:
                 save_binding(cursor, batch_id, country, category)
             cursor.execute(BATCH_SUMMARY + " WHERE b.id = %s", (batch_id,))
             return public_batches(cursor, cursor.fetchall())[0]
+
+    def rename_batch(self, batch_id, name):
+        name = batch_name(name)
+        with transaction(self.database) as cursor:
+            require_batch(cursor, batch_id)
+            cursor.execute("UPDATE workbench_batches SET name = %s WHERE id = %s", (name, batch_id))
+        return {"id": batch_id, "name": name}
 
     def bind_amazon_category(self, batch_id, category):
         with transaction(self.database) as cursor:

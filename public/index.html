@@ -606,6 +606,20 @@
       <div class="api-actions"><button id="submit-batch" type="submit" class="button button-primary">创建批次</button></div>
     </form>
   </dialog>
+  <dialog id="batch-rename-dialog" class="detail-dialog batch-create-dialog" aria-labelledby="batch-rename-title">
+    <div class="card-heading">
+      <h2 id="batch-rename-title">重命名批次</h2>
+      <button id="close-batch-rename" type="button" class="icon-button" aria-label="关闭重命名"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <form id="batch-rename-form" class="batch-create-form" novalidate>
+      <label class="field">批次名称<input id="batch-rename-name" name="name" type="text" maxlength="80" required autocomplete="off" aria-describedby="batch-rename-error" autofocus></label>
+      <p id="batch-rename-error" class="notice notice-error" role="alert" hidden></p>
+      <div class="api-actions button-group">
+        <button id="cancel-batch-rename" type="button" class="button">取消</button>
+        <button id="submit-batch-rename" type="submit" class="button button-primary">保存名称</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="amazon-bind-dialog" class="detail-dialog amazon-bind-dialog" aria-labelledby="amazon-bind-heading">
     <div class="card-heading"><div><h2 id="amazon-bind-heading">添加亚马逊前台类目</h2><p id="amazon-bind-batch" class="field-note"></p></div><button id="amazon-close-bind" type="button" class="icon-button" aria-label="关闭类目选择"><svg class="icon"><use href="#i-close"/></svg></button></div>
     <div id="amazon-bind-tree" class="amazon-tree"></div>
