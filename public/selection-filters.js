@@ -20,7 +20,7 @@
     };
   }
 
-  function createEditor(prefix, { clearError = () => {}, limit = Infinity } = {}) {
+  function createEditor(prefix, { clearError = () => {}, limit = Infinity, manual = false } = {}) {
     const control = name => byId(prefix + "-" + name);
     const list = control("conditions");
     const add = control("add");
@@ -72,14 +72,14 @@
       const length = list.children.length;
       list.hidden = !length;
       add.disabled = length >= limit;
-      resetButton.disabled = !length;
+      if (resetButton) resetButton.disabled = !length;
       control("and").hidden = length < 2;
       const note = control("error");
       const message = issues.has("range") ? "区间下限不能大于上限。"
         : issues.has("dateRange") ? "开始日期不能晚于结束日期。"
         : issues.has("number") ? "请输入有效数值。"
         : issues.has("date") ? "请输入有效日期。"
-        : issues.has("incomplete") ? "填写完整后，当前条件会自动生效。"
+        : issues.has("incomplete") ? (manual ? "填写完整后点击「筛选」。" : "填写完整后，当前条件会自动生效。")
         : length >= limit ? `最多可添加 ${limit} 个筛选条件。` : "";
       if (note.textContent !== message) note.textContent = message;
       note.classList.toggle("is-invalid", ["range", "dateRange", "number", "date"].some(issue => issues.has(issue)));
@@ -164,7 +164,7 @@
     }
 
     add.addEventListener("click", addCondition);
-    resetButton.addEventListener("click", () => {
+    resetButton?.addEventListener("click", () => {
       reset();
       onChange();
       add.focus();
@@ -210,5 +210,5 @@
     onAdd = callbacks.onAdd;
     candidate.init(columns, callbacks.onChange);
   } };
-  window.savedResultFilters = createEditor("saved-result-filter", { limit: 20 });
+  window.savedResultFilters = createEditor("saved-result-filter", { limit: 20, manual: true });
 })();

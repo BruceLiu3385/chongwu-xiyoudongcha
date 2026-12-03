@@ -519,8 +519,10 @@ a.batch-list-name:hover { color: var(--brand-deep); text-decoration: underline; 
 .batch-appearance-meta { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .saved-results-filters { justify-content: flex-start; flex-wrap: wrap; }
 .saved-results-filters .search-control { flex: 1 1 225px; max-width: 330px; }
-.saved-results-filters .field { flex: 0 1 210px; min-width: 135px; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 7px; }
+.saved-results-filters .field { flex: 0 1 330px; min-width: 135px; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 7px; }
 .saved-results-filters .checkbox-field { white-space: nowrap; align-items: center; padding: 0; }
+.saved-result-filter-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px 12px; }
+.saved-result-filter-footer .button-group { margin-inline-start: auto; }
 .saved-results-table { min-width: 1060px; table-layout: fixed; }
 .saved-result-check-col { width: 36px; }
 .saved-result-product-col { width: clamp(224px, 20vw, 310px); }

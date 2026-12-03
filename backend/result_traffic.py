@@ -96,7 +96,7 @@ class ResultTraffic:
     def __init__(self, database):
         self.database = database
 
-    def create(self, items, options, *, rest_available, mcp_available, ready=True):
+    def create(self, batch_id, items, options, *, rest_available, mcp_available, ready=True):
         pairs = request_items(items, options)
         run_id = uuid4().hex
         now = datetime.now(timezone.utc).isoformat()
@@ -107,17 +107,16 @@ class ResultTraffic:
             if cursor.fetchone():
                 raise EnrichmentConflict("结果集已有补查正在进行，请等待完成。")
             placeholders = ",".join(["(%s,%s)"] * len(pairs))
-            params = [value for pair in pairs for value in pair]
+            params = [batch_id, *(value for pair in pairs for value in pair)]
             cursor.execute(f"""
                 SELECT s.country, s.asin, s.snapshot_json, t.details_json
                 FROM workbench_batch_selections s
-                JOIN (SELECT MAX(id) AS id FROM workbench_batch_selections
-                      WHERE (country, asin) IN ({placeholders}) GROUP BY country, asin) latest ON latest.id = s.id
                 LEFT JOIN workbench_result_traffic t ON t.country = s.country AND t.asin = s.asin
+                WHERE s.batch_id = %s AND (s.country, s.asin) IN ({placeholders})
             """, params)
             rows = {(row["country"], row["asin"]): row for row in cursor.fetchall()}
             if len(rows) != len(pairs):
-                raise LookupError("所选商品中有商品尚未加入结果集。")
+                raise LookupError("请选择当前批次结果集中的商品。")
             planned = []
             for pair in pairs:
                 row = rows[pair]
@@ -161,23 +160,23 @@ class ResultTraffic:
             cursor.execute("""
                 INSERT INTO workbench_runs (id, kind, title, status, items, completed, credits, request_json)
                 VALUES (%s, %s, %s, 'queued', %s, 0, 0, %s)
-            """, (run_id, KIND, title, len(planned), json_value({"items": planned, "options": options})))
+            """, (run_id, KIND, title, len(planned), json_value({"batchId": batch_id, "items": planned, "options": options})))
             cursor.execute("INSERT INTO workbench_enrichment_state (run_id) VALUES (%s)", (run_id,))
         return run_id
 
-    def save_seller(self, payload):
+    def save_seller(self, batch_id, payload):
         country, asin = item_pair(payload)
         seller = seller_evidence(payload, MARKETPLACES[country][1])
         with transaction(self.database) as cursor:
             cursor.execute("""
-                SELECT id FROM workbench_batch_selections WHERE country = %s AND asin = %s LIMIT 1
-            """, (country, asin))
+                SELECT id FROM workbench_batch_selections WHERE batch_id = %s AND country = %s AND asin = %s LIMIT 1
+            """, (batch_id, country, asin))
             if cursor.fetchone() is None:
-                raise LookupError("该商品尚未加入结果集。")
+                raise LookupError("请选择当前批次结果集中的商品。")
             self._write(cursor, payload, "seller", seller, None)
         return seller
 
-    def lookup_sellers(self, items, provider):
+    def lookup_sellers(self, batch_id, items, provider):
         if not isinstance(items, list) or not 1 <= len(items) <= 20:
             raise ValueError("每次请选择 1 至 20 个同站点的结果集商品。")
         pairs = list(dict.fromkeys(map(item_pair, items)))
@@ -190,11 +189,11 @@ class ResultTraffic:
             cursor.execute(f"""
                 SELECT s.asin, t.details_json FROM workbench_batch_selections s
                 LEFT JOIN workbench_result_traffic t ON t.country = s.country AND t.asin = s.asin
-                WHERE s.country = %s AND s.asin IN ({placeholders})
-            """, (country, *asins))
+                WHERE s.batch_id = %s AND s.country = %s AND s.asin IN ({placeholders})
+            """, (batch_id, country, *asins))
             saved = {row["asin"]: json.loads(row["details_json"] or "{}").get("seller") for row in cursor.fetchall()}
         if len(saved) != len(asins):
-            raise LookupError("所选商品中有商品尚未加入结果集。")
+            raise LookupError("请选择当前批次结果集中的商品。")
         pending = [asin for asin in asins if not _known_seller(saved[asin])]
         summary = {"updated": 0, "missing": 0, "alreadySaved": len(asins) - len(pending), "chargedUnits": 0}
         if not pending:
@@ -213,12 +212,13 @@ class ResultTraffic:
                     summary["alreadySaved"] += 1
         return summary
 
-    def latest(self):
+    def latest(self, batch_id):
         with self.database.session() as cursor:
             cursor.execute("""
                 SELECT * FROM workbench_runs WHERE kind = %s
+                    AND JSON_UNQUOTE(JSON_EXTRACT(request_json, '$.batchId')) = %s
                 ORDER BY (status IN ('queued', 'running')) DESC, created_at DESC, id DESC LIMIT 1
-            """, (KIND,))
+            """, (KIND, batch_id))
             row = cursor.fetchone()
         return public_run(row) if row else None
 

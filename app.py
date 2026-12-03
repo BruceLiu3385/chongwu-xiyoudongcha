@@ -595,13 +595,21 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
         page_size = max(1, min(100, request.args.get("pageSize", default=12, type=int)))
         return jsonify(batches.list_hit_runs(batch_id, asin, page, page_size))
 
-    def selected_result_filters():
+    def required_result_batch(batch_id):
+        if not is_id(batch_id):
+            raise ValueError("请先选择一个选品批次。")
+        return batch_id
+
+    def selected_result_filters(*, exporting=False):
+        batch_id = required_result_batch(request.args.get("batchId"))
         query = request.args.get("query", "").strip()
-        batch_id = request.args.get("batchId") or None
-        if len(query) > 160 or (batch_id and not is_id(batch_id)):
+        if len(query) > 160:
             raise ValueError("结果集搜索条件无效。")
+        duplicates = request.args.get("duplicates") == "1"
         filters = parse_selection_filters(request.args.get("filters"))
-        return query, batch_id, request.args.get("duplicates") == "1", filters
+        if exporting and not (query or duplicates or filters):
+            raise ValueError("请添加条件并筛选后再导出。")
+        return query, batch_id, duplicates, filters
 
     @app.get("/api/selections")
     def api_selections():
@@ -610,20 +618,20 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
         page_size = max(1, min(100, request.args.get("pageSize", default=30, type=int)))
         with database.lease():
             result = batches.list_selections(query, page, page_size, batch_id, duplicates, filters=filters)
-            result["trafficJob"] = result_traffic_job(result_traffic.latest())
+            result["trafficJob"] = result_traffic_job(result_traffic.latest(batch_id))
             result["sellerLookupConfigured"] = seller_provider.configured
         return jsonify(result)
 
     @app.get("/api/selections/export.csv")
     def export_selections():
-        query, batch_id, duplicates, filters = selected_result_filters()
+        query, batch_id, duplicates, filters = selected_result_filters(exporting=True)
         with closing(batches.export_selections(query, batch_id, duplicates, filters=filters)) as rows:
             output, size = make_selection_csv(rows)
         return selection_download(output, size, "text/csv", "csv")
 
     @app.get("/api/selections/export.xlsx")
     def export_selections_xlsx():
-        query, batch_id, duplicates, filters = selected_result_filters()
+        query, batch_id, duplicates, filters = selected_result_filters(exporting=True)
         with closing(batches.export_selections(query, batch_id, duplicates, filters=filters)) as rows:
             results = list(rows)
         output, size = make_selection_xlsx(results)
@@ -647,7 +655,8 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
         journal = EnrichmentJournal(database, run_id)
         status = "completed" if run["status"] == "succeeded" else run["status"]
         return {**(run["data"] or {}), **journal.progress(),
-                "id": run_id, "status": status, "processed": run["completed"], "total": run["items"],
+                "id": run_id, "batchId": (run["request"] or {}).get("batchId"),
+                "status": status, "processed": run["completed"], "total": run["items"],
                 "credits": run["credits"], "error": run["error"], **(enrichment_activity(run_id) if active else {})}
 
     def execute_result_traffic(run_id, stop_event):
@@ -679,13 +688,14 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
     @app.post("/api/selections/traffic-details")
     def start_result_traffic():
         body = get_request_json()
+        batch_id = required_result_batch(body.get("batchId"))
         try:
             with job_lock, database.lease():
                 run_id = result_traffic.create(
-                    body.get("items"), body.get("options"), rest_available=bool(client.api_key),
+                    batch_id, body.get("items"), body.get("options"), rest_available=bool(client.api_key),
                     mcp_available=mcp.configured, ready=len(pending_jobs) < MAX_WAITING_JOBS)
                 if run_id is None:
-                    return jsonify(id=None, status="completed", processed=0, total=0, credits=0,
+                    return jsonify(id=None, batchId=batch_id, status="completed", processed=0, total=0, credits=0,
                                    knownCredits=0, cached=True)
                 run = database.get_run(run_id)
                 submit_result_traffic(run_id)
@@ -699,19 +709,23 @@ def create_app(database=None, client=None, discovery=None, taxonomy=None, credit
 
     @app.post("/api/selections/seller-details")
     def save_result_seller():
+        body = get_request_json()
+        batch_id = required_result_batch(body.get("batchId"))
         try:
-            return jsonify(seller=result_traffic.save_seller(get_request_json()))
+            return jsonify(seller=result_traffic.save_seller(batch_id, body))
         except LookupError as error:
             return jsonify(error=str(error)), 404
 
     @app.post("/api/selections/seller-details/lookup")
     def lookup_result_sellers():
+        body = get_request_json()
+        batch_id = required_result_batch(body.get("batchId"))
         if not seller_provider.configured:
             return jsonify(error="自动查卖家需要配置卖家精灵 MCP 密钥。"), 503
         if not seller_lookup_lock.acquire(blocking=False):
             return jsonify(error="已有卖家精灵查询正在运行，请等待该次查询完成。"), 409
         try:
-            return jsonify(result_traffic.lookup_sellers(get_request_json().get("items"), seller_provider))
+            return jsonify(result_traffic.lookup_sellers(batch_id, body.get("items"), seller_provider))
         except LookupError as error:
             return jsonify(error=str(error)), 404
         except SellerSpriteError as error:

@@ -18,6 +18,8 @@
   const detailLabels = { available: "已取得", noData: "无可用数据", failed: "查询失败", skipped: "已跳过",
     unconfirmed: "待确认", pending: "待查询", partial: "部分取得" };
   const selected = new Map();
+  let batchId = "";
+  let scopeVersion = 0;
   let page = [];
   let refreshRows = () => {};
   let visible = false;
@@ -250,7 +252,8 @@
   function setRows(rows, latest, lookupConfigured) {
     page = rows.map(identity).filter(Boolean);
     sellerLookupConfigured = lookupConfigured === true;
-    if (!submitting && latest && (!job || (!active(job) && latest.id !== job.id && (job.id !== null || active(latest))))) {
+    if (!submitting && latest && (!latest.batchId || latest.batchId === batchId) &&
+        (!job || (!active(job) && latest.id !== job.id && (job.id !== null || active(latest))))) {
       job = latest;
       stopping = null;
     }
@@ -266,10 +269,11 @@
   async function pollJob() {
     const id = job?.id;
     if (!visible || !id || !active(job) || polling) return;
+    const scope = scopeVersion;
     polling = true;
     try {
       const latest = await request(`${endpoint}/${encodeURIComponent(id)}`);
-      if (job?.id !== id) return;
+      if (scope !== scopeVersion || job?.id !== id) return;
       const changed = latest.processed !== job.processed || !active(latest);
       job = latest;
       if (!active(job)) stopping = null;
@@ -277,51 +281,62 @@
       renderControls();
       if (changed && visible) void refreshRows();
     } catch (error) {
-      if (job?.id === id) {
+      if (scope === scopeVersion && job?.id === id) {
         localError = error.message;
         renderJob();
       }
     } finally {
-      polling = false;
-      watchJob();
+      if (scope === scopeVersion) {
+        polling = false;
+        watchJob();
+      }
     }
   }
 
   async function startJob() {
-    if (byId("saved-traffic-start").disabled || !visible) return;
+    if (byId("saved-traffic-start").disabled || !visible || !batchId) return;
+    const scope = scopeVersion;
     submitting = true;
     localError = "";
     renderControls();
     try {
-      job = await request(endpoint, { items: [...selected.values()], options: options() });
+      const latest = await request(endpoint, { batchId, items: [...selected.values()], options: options() });
+      if (scope !== scopeVersion) return;
+      job = latest;
       selected.clear();
       if (!active(job) && visible) void refreshRows();
     } catch (error) {
-      localError = error.message;
+      if (scope === scopeVersion) localError = error.message;
     } finally {
-      submitting = false;
-      renderControls();
-      watchJob();
+      if (scope === scopeVersion) {
+        submitting = false;
+        renderControls();
+        watchJob();
+      }
     }
   }
 
   async function lookupSellers() {
-    if (!visible || byId("saved-seller-lookup-start").disabled) return;
+    if (!visible || !batchId || byId("saved-seller-lookup-start").disabled) return;
+    const scope = scopeVersion;
     sellerLookupBusy = true;
     sellerLookupError = "";
     sellerLookupStatus = "";
     renderControls();
     try {
-      const result = await request("/api/selections/seller-details/lookup", { items: [...selected.values()] });
+      const result = await request("/api/selections/seller-details/lookup", { batchId, items: [...selected.values()] });
+      if (scope !== scopeVersion) return;
       const units = result.chargedUnits == null ? "卖家精灵查询次数待确认"
         : `实际消耗 ${number(result.chargedUnits)} 次卖家精灵查询`;
       sellerLookupStatus = `已补查 ${number(result.updated)} 个 · 暂无卖家数据 ${number(result.missing)} 个 · 复用 ${number(result.alreadySaved)} 个 · ${units}`;
       if (visible) await refreshRows();
     } catch (error) {
-      sellerLookupError = error.message;
+      if (scope === scopeVersion) sellerLookupError = error.message;
     } finally {
-      sellerLookupBusy = false;
-      renderControls();
+      if (scope === scopeVersion) {
+        sellerLookupBusy = false;
+        renderControls();
+      }
     }
   }
 
@@ -329,25 +344,28 @@
     const id = stopTarget;
     byId("saved-traffic-stop-dialog").close();
     if (!visible || !active(job) || !id || job.id !== id || stopPending()) return;
+    const scope = scopeVersion;
     stopping = id;
     localError = "";
     renderJob();
     try {
       const latest = await request(`${endpoint}/${encodeURIComponent(id)}/stop`, {});
-      if (job?.id !== id) return;
+      if (scope !== scopeVersion || job?.id !== id) return;
       if (active(job) || !active(latest)) job = latest;
       if (!active(job)) {
         stopping = null;
         if (visible) void refreshRows();
       }
     } catch (error) {
-      if (job?.id === id) {
+      if (scope === scopeVersion && job?.id === id) {
         stopping = null;
         localError = error.message;
       }
     } finally {
-      renderControls();
-      watchJob();
+      if (scope === scopeVersion) {
+        renderControls();
+        watchJob();
+      }
     }
   }
 
@@ -357,6 +375,30 @@
       for (const id of ["saved-traffic-stop-dialog", "saved-traffic-detail-dialog"]) {
         if (byId(id).open) byId(id).close();
       }
+    }
+    renderControls();
+    watchJob();
+  }
+
+  function setBatch(id) {
+    batchId = id;
+    scopeVersion += 1;
+    selected.clear();
+    page = [];
+    job = null;
+    submitting = false;
+    stopping = null;
+    stopTarget = null;
+    polling = false;
+    localError = "";
+    detailTrigger = null;
+    sellerLookupConfigured = false;
+    sellerLookupBusy = false;
+    sellerLookupStatus = "";
+    sellerLookupError = "";
+    for (const field of ["scores", "keywords", "product"]) byId(`saved-traffic-${field}`).checked = false;
+    for (const dialogId of ["saved-traffic-stop-dialog", "saved-traffic-detail-dialog"]) {
+      if (byId(dialogId).open) byId(dialogId).close();
     }
     renderControls();
     watchJob();
@@ -398,5 +440,5 @@
     (origin.isConnected ? origin : replacement || byId("saved-result-search")).focus({ preventScroll: true });
   });
 
-  window.savedTraffic = { checkboxCell, detailCell, setRows, setVisible, setRefresh: callback => { refreshRows = callback; } };
+  window.savedTraffic = { checkboxCell, detailCell, setRows, setBatch, setVisible, setRefresh: callback => { refreshRows = callback; } };
 })();

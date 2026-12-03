@@ -184,6 +184,7 @@ function showView(event) {
   const params = new URLSearchParams(query);
   const batchRoute = match ? { id: match[1], categoryId: params.get("categoryId") ?? undefined,
     runId: params.get("runId") ?? undefined } : null;
+  const resultBatch = params.get("batchId");
   state.view = batchRoute ? "batch" : path !== "batch" && Object.hasOwn(titles, path) ? path : "selection";
   if (adminViews.has(state.view) && !window.workbenchAuth.isAdmin()) {
     state.view = "selection";
@@ -203,11 +204,12 @@ function showView(event) {
   byId("open-menu").setAttribute("aria-expanded", "false");
   if (state.view === "history") void loadHistory();
   window.workbenchAuth.show(state.view);
-  window.batchWorkbench?.show(state.view, batchRoute);
+  window.batchWorkbench?.show(state.view, batchRoute, /^[a-f0-9]{32}$/.test(resultBatch || "") ? resultBatch : "");
   window.amazonCategories?.show(state.view);
   window.scrollTo(0, 0);
   if (event && state.view === "batch") byId("batch-detail-title").focus({ preventScroll: true });
   if (event && state.view === "selection") byId("batch-list-title").focus({ preventScroll: true });
+  if (event && state.view === "results") byId("saved-result-batch").focus({ preventScroll: true });
 }
 
 function renderConnectionStatus(status) {
@@ -1098,8 +1100,9 @@ function exportResults() {
   downloadScreenRows(resultRows(), state.run?.id);
 }
 
-function showDialog(title, children) {
+function showDialog(title, children, { resultBatch = "" } = {}) {
   const dialog = byId("detail-dialog");
+  dialog.dataset.resultBatch = resultBatch;
   byId("detail-title").textContent = title;
   byId("detail-body").replaceChildren(...children);
   if (!dialog.open) dialog.showModal();
@@ -1189,7 +1192,7 @@ function sellerEditor(row, seller, refreshResults) {
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (save.disabled) return;
-    const body = { country: row.country, asin: row.asin };
+    const body = { batchId: row.batchId, country: row.country, asin: row.asin };
     for (const [key, raw] of new FormData(form)) {
       const value = String(raw).trim();
       if (value) body[key] = value;
@@ -1301,7 +1304,7 @@ function showProduct(row, preliminary = row.preliminary === true, discoveryOnly 
     }
     if (refreshResults) children.push(sellerEditor(row, seller, refreshResults));
   }
-  showDialog(row.asin || "商品详情", children);
+  showDialog(row.asin || "商品详情", children, { resultBatch: refreshResults ? row.batchId : "" });
 }
 
 function renderCatalog() {
@@ -1826,7 +1829,7 @@ window.batchScreen = { openRun: openBatchRun, reset: resetScreenBatch, setCountr
   refreshRun: refreshBatchRun, showProduct, showRunConditions, showPassedProducts, productImage, productFacts,
   downloadCsv: (value, filename) => download(value, filename, "text/csv;charset=utf-8"),
   downloadWorkbook: (value, filename) => download(value, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") };
-window.savedResultFilters?.init(savedResultFilterFields, window.batchWorkbench.scheduleSavedResultsFilter);
+window.savedResultFilters?.init(savedResultFilterFields, window.batchWorkbench.updateSavedResultControls);
 window.workbenchAuth.init(() => {
   showView();
   if (window.workbenchAuth.isAdmin()) void loadCatalog();

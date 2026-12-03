@@ -237,31 +237,24 @@ SELECTION_COLUMNS = "SELECT s.id, s.asin, s.country, s.snapshot_json, s.selected
 
 
 def selection_scope(query, batch_id, duplicates, before_id=None):
-    criteria, arguments = [], []
+    criteria, arguments = ["s.batch_id = %s"], [batch_id]
     if query:
         criteria.append("""(LOCATE(LOWER(%s), LOWER(s.asin)) > 0 OR
             LOCATE(LOWER(%s), LOWER(COALESCE(JSON_UNQUOTE(JSON_EXTRACT(s.snapshot_json, '$.title')), ''))) > 0)""")
         arguments.extend((query, query))
-    if batch_id:
-        criteria.append("""EXISTS (SELECT 1 FROM workbench_batch_selections m
-            WHERE m.batch_id = %s AND m.country = s.country AND m.asin = s.asin)""")
-        arguments.append(batch_id)
     if duplicates:
         criteria.append("""EXISTS (SELECT 1 FROM workbench_batch_asins a
             WHERE a.asin = s.asin AND a.batch_id <> s.batch_id)""")
     if before_id is not None:
         criteria.append("s.id < %s")
         arguments.append(before_id)
-    where = " WHERE " + " AND ".join(criteria) if criteria else ""
     return """
-        FROM workbench_batch_selections s JOIN (
-            SELECT MAX(id) AS id FROM workbench_batch_selections GROUP BY country, asin
-        ) latest ON latest.id = s.id
+        FROM workbench_batch_selections s
         LEFT JOIN workbench_result_traffic t ON t.country = s.country AND t.asin = s.asin
-    """ + where, arguments
+    """ + " WHERE " + " AND ".join(criteria), arguments
 
 
-def selection_products(cursor, records):
+def selection_products(cursor, records, batch_id):
     if not records:
         return []
     source_batches = defaultdict(list)
@@ -273,8 +266,8 @@ def selection_products(cursor, records):
                JSON_EXTRACT(r.request_json, '$.amazonCategory') AS category_json
         FROM workbench_batch_selections s JOIN workbench_batches b ON b.id = s.batch_id
         JOIN workbench_runs r ON r.id = s.run_id
-        WHERE (s.country, s.asin) IN ({pairs}) ORDER BY s.id DESC
-    """, countries_and_asins)
+        WHERE s.batch_id = %s AND (s.country, s.asin) IN ({pairs}) ORDER BY s.id DESC
+    """, (batch_id, *countries_and_asins))
     for row in cursor.fetchall():
         source = {**batch_fields(row), "selectedAt": as_iso(row["selected_at"]), "runId": row["run_id"]}
         if row["category_json"]:
@@ -286,7 +279,7 @@ def selection_products(cursor, records):
         details = json.loads(row["details_json"] or "{}")
         product = product_info(snapshot, details)
         traffic = {key: details[key] for key in ("scores", "keywordCounts") if key in details}
-        products.append({**snapshot, **product_aliases(product), "asin": row["asin"], "country": row["country"],
+        products.append({**snapshot, **product_aliases(product), "asin": row["asin"], "country": row["country"], "batchId": batch_id,
                          "selectedAt": as_iso(row["selected_at"]), "batches": source_batches[row["country"], row["asin"]],
                          "batchAppearances": batches[row["asin"]], "productInfo": product,
                          "trafficDetails": traffic or None})
@@ -582,7 +575,7 @@ class BatchStore:
             """, [(batch_id, asin, batch["country"], run_id, json_value(matched[asin])) for asin in selected])
         return {"added": added, "alreadySaved": len(selected) - added}
 
-    def list_selections(self, query, page, page_size, batch_id=None, duplicates=False, *, filters=()):
+    def list_selections(self, query, page, page_size, batch_id, duplicates=False, *, filters=()):
         if filters:
             start = (page - 1) * page_size
             total, rows = 0, []
@@ -598,10 +591,10 @@ class BatchStore:
             total = cursor.fetchone()["total"]
             cursor.execute(SELECTION_COLUMNS + scope +
                            " ORDER BY s.id DESC LIMIT %s OFFSET %s", (*arguments, page_size, (page - 1) * page_size))
-            rows = selection_products(cursor, cursor.fetchall())
+            rows = selection_products(cursor, cursor.fetchall(), batch_id)
         return {"rows": rows, "total": total, "page": page, "pageSize": page_size}
 
-    def export_selections(self, query, batch_id=None, duplicates=False, *, filters=()):
+    def export_selections(self, query, batch_id, duplicates=False, *, filters=()):
         chunk_size = 500
         with self.database.session() as cursor:
             # Every chunk and its source batches must see the same result set.
@@ -612,7 +605,7 @@ class BatchStore:
                 scope, arguments = selection_scope(query, batch_id, duplicates, before_id)
                 cursor.execute(SELECTION_COLUMNS + scope + " ORDER BY s.id DESC LIMIT %s", (*arguments, chunk_size))
                 records = cursor.fetchall()
-                for row in selection_products(cursor, records):
+                for row in selection_products(cursor, records, batch_id):
                     if matches_selection(row, filters):
                         yield row
                 if len(records) < chunk_size:
